@@ -12,3 +12,5 @@
 - 2026-12-10: Commission is one % per staff member, stored apart from `staff` so colleagues cannot see it.
 - 2026-12-10: Stylists see only their own schedule and clients booked with them.
 - 2026-12-10: All Supabase calls happen on the server; the browser never receives a Supabase key.
+- 2026-12-10: The 6-digit code email is switched off until an email service (SMTP) is connected, because the Supabase free plan refuses custom emails. Until then only the demo accounts can log in.
+- 2026-12-10: Handover documents live in `docs/handover`. Update STATUS.md and WORKLOG.md at the end of every phase.
