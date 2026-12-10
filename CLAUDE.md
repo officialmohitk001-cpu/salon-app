@@ -1,103 +1,73 @@
-# CLAUDE.md — Salon Management Web App (India MVP)
+# CLAUDE.md: rules for Claude Code
 
-## Who you're working with
-- The founder is **non-technical**. Explain every step in plain English, one step at a time.
-- Before running anything that needs an account, a key or a payment (Supabase, Vercel, WhatsApp BSP, Razorpay), stop and tell the founder exactly what to click and what to paste back.
-- Never ask the founder to edit code by hand. You make the changes, then tell them how to check the result in the browser.
-- At the end of every task, give a short summary: what changed, how to test it, and what's next.
+Salon management web app for Indian salons (walk-in billing, GST bills, appointments, queue,
+online booking, owner dashboard). Next.js + TypeScript + Supabase (Mumbai) + Drizzle.
 
-## What we're building
-A web app that lets Indian salons (3–15 chairs) **book appointments, run the staff calendar, keep client records, issue GST bills, and send email confirmations and reminders.**
-- The full product spec is in `docs/PRD.md`. Read it before starting any feature.
-- Version 1 scope ONLY: appointments + staff calendar, client records, billing/GST invoices, simple prepaid packages, simple staff commission (% per service), email confirmations and reminders, basic reports.
-- Set aside for later (founder's decision, 2026-12-10): WhatsApp messages and mobile OTP login. Don't build them until the founder asks.
-- NOT in version 1: AI booking assistant (dropped 2026-12-10; clients book on the web page), inventory, payroll, loyalty, marketplace, multi-branch dashboard, voice AI, bulk campaigns. Don't build these even if they seem easy.
+## Read before working
+| File | Read when |
+|------|-----------|
+| `docs/MEMORY.md`, `TASKS.md` | Every session start |
+| `docs/PRD.md` | What/why: scope, roles, journeys, tax rules (§9) |
+| `docs/ARCHITECTURE.md` | Stack, folder structure, layering rules, security boundaries |
+| `docs/DATABASE.md` | Any schema, query or RLS work |
+| `docs/API.md` | Any server action, route, integration or env var |
+| `docs/DESIGN.md` | Any UI |
+| `docs/SECURITY.md` | Auth, permissions, public pages, uploads, secrets |
+| `docs/TEST_PLAN.md` | Every task (what "done" means) |
+| `docs/DECISIONS.md` | Before proposing to change an approach |
 
-## Tech stack (don't change without asking)
-- **Next.js (App Router) + TypeScript (strict)**, installable as a PWA
-- **Tailwind CSS + shadcn/ui** for UI
-- **Supabase**: Postgres, Auth (email + password, email confirmed by code), Storage (invoice PDFs), Row Level Security
-- **Vercel** hosting (India/Singapore region)
-- **Email**: SMTP provider connected to Supabase Auth (provider not chosen yet)
-- **WhatsApp** (later): official Cloud API through an Indian BSP (Gupshup / AiSensy / Interakt). Never use unofficial WhatsApp Web automation.
-- **Payments**: Razorpay payment links / UPI
-- **Tests**: Vitest (unit), Playwright (key flows)
-- Package manager: **pnpm**
+The docs are the source of truth. If code and docs disagree, stop and tell me; don't silently
+pick one.
+
+## Non-negotiables
+1. **Money** is integer paise (`bigint`) end-to-end; format only in `<Money>`. Tax rates are
+   basis points.
+2. **All tax maths lives in `lib/gst.ts`** and follows PRD §9 exactly. Rates/codes are data
+   (services default 5%, SAC 999721; products per HSN). Never hard-code a rate elsewhere.
+3. **The server recalculates** prices, discounts, tax and totals at finalise; never trust the
+   client.
+4. **Document numbers**: gap-free per salon + type + FY via the locked counter (ADR-006),
+   ≤ 16 chars.
+5. **Every server action:** `getSession` → `requirePermission` → Zod → logic → `scoped()` DB
+   (transaction if multi-step) → `writeAudit` if sensitive. Never import the raw `db` outside
+   `src/server/_core`.
+6. **RLS on every table**, deny by default. Never add a table to Realtime without select
+   policies. The service-role key is used only in `lib/supabase/admin.ts`.
+7. **Stylists never receive full client phone numbers** from any server response.
+8. **Finalised bills are immutable**; anything on a bill is never hard-deleted.
+9. **Time:** store UTC, show IST; business date via `lib/dates.ts`.
+10. **Secrets:** never in code, logs or commits; keep `.env.example` current.
 
 ## Commands
-- `pnpm dev`: run locally at http://localhost:3000
-- `pnpm build`: production build (must pass before you say a task is done)
-- `pnpm lint` and `pnpm typecheck`: must pass with zero errors
-- `pnpm test`: unit tests; `pnpm test:e2e`: Playwright
-- `supabase start`: local database; `supabase db reset`: re-apply migrations + seed
-- Keep these scripts in `package.json` working.
+`pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:e2e` ·
+`pnpm db:generate` · `pnpm db:migrate` (salon-dev) · `pnpm db:seed` (salon-dev).
+`pnpm db:migrate:prod` is run **only by me**.
 
-## Project structure
-```
-app/                 Next.js routes (app)/ = staff app, book/[salonSlug]/ = public booking page
-components/          UI components (shadcn in components/ui)
-lib/                 business logic: gst.ts, invoices.ts, slots.ts, whatsapp/, ai/
-supabase/migrations/ SQL migrations (never edit an applied migration; add a new one)
-supabase/seed.sql    demo salon with services, staff, clients, appointments
-docs/PRD.md          product spec
-docs/DECISIONS.md    short log of decisions you made and why
-```
+## Code conventions
+- TypeScript strict, no `any`; Server Components by default; `"use client"` only when needed.
+- Folder layering per ARCHITECTURE §4–5: `app/` thin → `server/<module>/{queries,actions,schemas}`
+  → `lib/` pure logic. No DB logic in components.
+- Reuse `components/shared` and `lib/` before creating anything new. Small functions, clear
+  names, no duplication.
+- UI strings in `messages/en.json` (next-intl). Design tokens only (DESIGN.md). Every screen
+  has loading, empty and error states and works at 360px.
+- New dependency → one-line reason in the report; a significant one → ADR.
+- Schema changes only as new migrations (never edit applied ones, never via the dashboard),
+  plus a DATABASE.md update in the same commit.
 
-## Non-negotiable rules
+## How to work (every task)
+READ → UNDERSTAND → PLAN → IMPLEMENT → TEST → REVIEW → FIX → COMMIT → UPDATE DOCS.
+- One TASK per session (TASKS.md). Don't touch unrelated files or expand scope.
+- Plan first; **wait for my approval** when the task touches the schema, money/tax,
+  permissions/RLS, or deleting data.
+- Run `pnpm typecheck && pnpm lint && pnpm test && pnpm build` (+ e2e when a journey changed);
+  fix failures; never delete or weaken tests to pass.
+- Report: files changed, what was done, tests run, manual test steps per role, remaining issues.
+- One branch per phase (`feat/phase-N`), one commit per task with a conventional message
+  (`feat(task-NNN): …`, `fix:`, `docs:`, `chore:`). Merge to `main` at the end of the phase.
+- End of session: update TASKS.md, docs/MEMORY.md and docs/DECISIONS.md (PROMPTS.md P3).
 
-### Multi-tenant data safety
-- Every table has `salon_id`. **Row Level Security is ON for every table.** A user can only read or write rows of their own salon.
-- Never use the Supabase service-role key in the browser. Server-only code goes in route handlers / server actions.
-- Every new table needs: RLS policies + a test proving salon A cannot see salon B's data.
-
-### Roles
-- `owner`: everything. `receptionist`: book, bill, clients; no price edits, no deleting bills, no salon revenue reports. `stylist`: own schedule, client notes, own commission only.
-- Enforce roles on the server and in RLS, not only by hiding buttons.
-
-### Money, time and phone numbers
-- Store money as **integer paise** (`bigint`). Never floats. Format as ₹ with Indian grouping (₹1,25,000).
-- Store times in UTC; display in **Asia/Kolkata**.
-- Store phones in E.164 (`+91XXXXXXXXXX`). Client mobile is unique per salon.
-
-### GST and invoices
-- Tax rate is set **per service/product**. Never hard-code it.
-- Defaults: services **5% GST, no ITC** (since 22 Sep 2025), SAC 999721 / 999722 / 999729. Products: rate + HSN per product (most cosmetics 18%).
-- Salons may be in **"No GST" mode** (unregistered): issue a bill of supply, no tax lines.
-- Intra-state: split into CGST + SGST equally.
-- Invoice numbers: sequential per salon per financial year (Apr–Mar), **no gaps**, generated in a DB transaction.
-- Bills are never deleted. Cancelling creates a credit note.
-- All GST math lives in `lib/gst.ts` with unit tests for inclusive and exclusive pricing and rounding.
-
-### Calendar
-- Double-booking a staff member must be impossible, even with two receptionists booking at once. Use a DB constraint (exclusion constraint on staff + time range), not only a UI check.
-- Respect working hours, breaks, leave and service buffer time.
-
-### WhatsApp (later)
-- Only send to clients with recorded WhatsApp consent. Handle STOP/opt-out.
-- Reminders, confirmations and bills use **utility** templates; nudges and review requests use **marketing** templates. Log every message with its cost.
-- In development, use a fake WhatsApp sender that logs to the console. Never message real numbers from dev.
-
-### Privacy (DPDP Act 2023)
-- Collect only what the PRD lists. No client data in logs, analytics or error reports.
-- Secrets only in `.env.local` (never committed). Keep `.env.example` up to date.
-
-## How to work
-1. **Plan first.** For any feature, write a short plan (files, tables, steps) and wait for the founder's OK before coding.
-2. Build in small slices that run end to end. Commit after each working slice with a clear message.
-3. Write tests for business logic (GST, invoices, slots, permissions) before or alongside the code.
-4. Run `pnpm lint && pnpm typecheck && pnpm test && pnpm build` before saying "done".
-5. Mobile-first UI: test at 375px width and on a laptop. Big tap targets; the calendar must stay fast.
-6. UI text in simple English, ready for Hindi later: keep all strings in one place (`lib/i18n`).
-7. When you make a non-obvious choice, add one line to `docs/DECISIONS.md`.
-8. If a request conflicts with this file or the PRD, say so and ask; don't silently pick one.
-
-## Build order (phases)
-1. Project setup, database schema + RLS, email login, salon onboarding (salon details, GSTIN, services, staff, hours)
-2. Clients (list, profile, import CSV) + calendar (day/week, create/move/cancel, walk-ins, no-show)
-3. Billing: checkout, GST invoice PDF, payments (cash/UPI/card/package), credit notes, daily closing report
-4. Public booking page + Razorpay UPI deposits
-5. Email to clients: confirmations, reminders, bills
-6. "₹ recovered" dashboard
-7. Reports + pilot polish
-
-Finish and demo each phase before starting the next.
+## Stop and ask when
+Requirements are unclear or conflict · a change touches money, tax, permissions or deletion
+beyond the task · a migration could lose data · you'd need a new service, paid API or major
+dependency · tests can't pass without changing a requirement.

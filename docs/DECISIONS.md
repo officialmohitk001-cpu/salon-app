@@ -1,21 +1,60 @@
-# Decisions
+# Architecture decisions (ADRs)
 
-- 2026-12-10: Online Supabase project `salon-dev` instead of local Supabase (laptop has 8 GB RAM, no Docker). Demo data only; real salons get a separate project without the demo accounts.
-- 2026-12-10: Database tests run in an in-memory Postgres (PGlite) against the real migrations, so `pnpm test` needs no internet, Docker or keys.
-- 2026-12-10: Every foreign key includes `salon_id`, so one salon's record cannot link to another salon's.
-- 2026-12-10: Nothing is writable unless a migration allows it. Phase 1 allows salon setup only; bookings, clients and billing open up with their own phases.
-- 2026-12-10: Percentages are stored as whole basis points (5% = 500), like money in paise, to avoid rounding errors.
-- 2026-12-10: Staff join by accepting an invite, matched on their confirmed login email. (Replaces mobile OTP, which is set aside.) A person works at one salon at a time.
-- 2026-12-10: "First time" and "forgot password" are one flow: email, code, new password. Only someone who can read the inbox can ever set its password, so nobody can claim a colleague's invite.
-- 2026-12-10: Staff email is optional; people without one still appear on the calendar but cannot log in.
-- 2026-12-10: AI assistant dropped. The unused `ai_actions` table and `ai` booking source stay in the schema for now; they are empty and harmless.
-- 2026-12-10: Commission is one % per staff member, stored apart from `staff` so colleagues cannot see it.
-- 2026-12-10: Stylists see only their own schedule and clients booked with them.
-- 2026-12-10: All Supabase calls happen on the server; the browser never receives a Supabase key.
-- 2026-12-10: The 6-digit code email is switched off until an email service (SMTP) is connected, because the Supabase free plan refuses custom emails. Until then only the demo accounts can log in.
-- 2026-12-10: Handover documents live in `docs/handover`. Update STATUS.md and WORKLOG.md at the end of every phase.
-- 2026-12-10: One consent covers booking messages by email and WhatsApp, because email comes first and WhatsApp later. The database stamps its date and source.
-- 2026-12-10: Client search does not put names or numbers in the web address, so they stay out of server logs.
-- 2026-12-10: Clients cannot be deleted in the app yet. A DPDP deletion request needs a way to remove personal details while keeping bills; decide this in Phase 3.
-- 2026-12-10: Importing never replaces details a salon already has; it only fills empty ones. Imported clients are not marked as agreeing to messages.
-- 2026-12-10: An import is limited to 5,000 clients at a time. Excel files must be saved as CSV first, which avoids adding a library.
+> Permanent decisions and why. Claude Code must not reverse one without a new ADR that I
+> approve. Format: Decision · Reason · Consequences.
+
+## ADR-001 · Supabase in Mumbai as the backend
+**Decision:** Supabase (Postgres, Auth, Realtime, Storage), region `ap-south-1`.
+**Reason:** One managed service covering all MVP needs; data hosted in India; live updates built in.
+**Consequences:** Vendor coupling for Auth/Realtime (Postgres itself is portable). Two projects:
+`salon-dev`, `salon-prod` (paid in production for backups and no pausing).
+
+## ADR-002 · Next.js full-stack monolith with server actions
+**Decision:** No separate backend or REST API in the MVP.
+**Reason:** One codebase and one deploy; server actions give typed calls; enough for the scale.
+**Consequences:** Webhooks/integrations later go in route handlers under `app/api`.
+
+## ADR-003 · Drizzle with a privileged connection + `scoped()`; RLS for the browser path
+**Decision:** Server queries use Drizzle via the pooled connection (bypasses RLS); tenant
+isolation is enforced by `scoped(ctx)` + `requirePermission`. RLS (deny by default) protects
+everything the browser can reach (Realtime, Storage, anon key).
+**Reason:** Simple, fast server code with typed queries; RLS still guards the browser.
+**Consequences:** `scoped()` is mandatory; a test blocks raw `db` imports outside `_core`.
+
+## ADR-004 · Money in integer paise; tax rates in basis points
+**Reason:** No floating-point errors in bills or reports.
+
+## ADR-005 · Tax is data, defaults: services 5% (SAC 999721), products per HSN
+**Reason:** GST changed on 22 Sep 2025 (salon services 18% → 5% without ITC) and may change again;
+product rates vary. **Consequences:** Rates are snapshotted on bill lines; the CA confirms the
+setup.
+
+## ADR-006 · Gap-free numbering via a locked counter row
+**Decision:** `document_counters` row `SELECT … FOR UPDATE` in the finalise transaction; the
+number is assigned only at finalise (drafts have none).
+**Reason:** Legal requirement for consecutive numbers ≤ 16 chars per FY; Postgres sequences can
+leave gaps.
+
+## ADR-007 · Double-booking prevented by an exclusion constraint on `staff_busy_slots`
+**Reason:** UI checks race; one table covers appointments and blocks.
+
+## ADR-008 · Billing before appointments
+**Reason:** Walk-in-heavy salons get value on day 1 from billing; earlier pilot and feedback.
+
+## ADR-009 · WhatsApp via `wa.me` links, UPI via deep link/QR; no paid APIs in the MVP
+**Reason:** Zero cost and zero approvals; proves demand before paying per message or
+transaction.
+
+## ADR-010 · No customer login in the MVP
+**Reason:** Lower friction for booking; tokens for manage links and the public bill.
+
+## ADR-011 · Multi-tenant (`salon_id`) + `branch_id` from day 1, single-branch UI
+**Reason:** Avoids a rewrite for multi-branch/SaaS; little cost now.
+
+## ADR-012 · next-intl from day 1, English only
+**Reason:** Hindi/regional later without touching every component.
+
+## ADR-013 · Light mode only; Inter + Noto Sans Devanagari
+**Reason:** Scope control; Hindi-ready typography.
+
+<!-- Add new ADRs below: ADR-014 · <title> -->

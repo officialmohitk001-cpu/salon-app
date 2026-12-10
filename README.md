@@ -1,30 +1,34 @@
-# Salon Manager
+# Salon App
 
-A web app for Indian salons (3-15 chairs): bookings, staff calendar, client records, GST bills and online booking.
-It works on phones and laptops.
+Salon management web app for Indian salons: walk-in billing with GST, appointments, walk-in
+queue, online booking and an owner dashboard.
 
-**Status: Phase 1 of 7 is built** (login and salon setup), and Phase 2 has started with clients. There is no
-calendar or billing yet.
+> The app code doesn't exist yet. Claude Code builds it task by task from `TASKS.md`.
+> To start: complete WORKFLOW.md §2 (setup), then paste `START_PROMPT.md` into Claude Code.
 
-## Read in this order
+## Project documents
+| File | Purpose |
+|------|---------|
+| `START_PROMPT.md` | The first prompt to paste into Claude Code |
+| `CLAUDE.md` | Rules Claude Code follows (loads automatically) |
+| `TASKS.md` | Ordered task list: what to build next |
+| `docs/WORKFLOW.md` | How you run the project, step by step |
+| `docs/PRD.md` | What we're building and why |
+| `docs/ARCHITECTURE.md` | How it's built |
+| `docs/DATABASE.md` | Data model, RLS, migrations |
+| `docs/API.md` | Server actions, routes, integrations, env vars |
+| `docs/DESIGN.md` | Look, feel and UI rules |
+| `docs/SECURITY.md` | Security requirements and release checklist |
+| `docs/TEST_PLAN.md` | What "working" means |
+| `docs/DECISIONS.md` | Permanent decisions and why |
+| `docs/MEMORY.md` | Current project state |
+| `docs/PROMPTS.md` | Copy-paste prompts for Claude Code |
 
-| Document | What it answers | For |
-| --- | --- | --- |
-| [docs/handover/STATUS.md](docs/handover/STATUS.md) | What works, what doesn't, what comes next | Everyone |
-| [docs/handover/SETUP.md](docs/handover/SETUP.md) | How to run it on a new computer or a new Supabase account | Whoever sets it up |
-| [docs/handover/HOW-IT-WORKS.md](docs/handover/HOW-IT-WORKS.md) | Folders, database, roles, privacy | Developers |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Every decision and why | Everyone |
-| [docs/handover/WORKLOG.md](docs/handover/WORKLOG.md) | What was done, in order, and problems found | Everyone |
-| [docs/handover/PHASE-2-PLAN.md](docs/handover/PHASE-2-PLAN.md) | What is being built now | Everyone |
-| [docs/PRD.md](docs/PRD.md) | The full product plan | Everyone |
-| [CLAUDE.md](CLAUDE.md) | Rules for anyone (or any AI) writing code here | Developers |
+## Setup (filled in by TASK-001/002)
+1. `pnpm install`
+2. Copy `.env.example` to `.env.local` and fill in the `salon-dev` values.
+3. `pnpm db:migrate && pnpm db:seed`
+4. `pnpm dev` → http://localhost:3000
 
-Screenshots are in [docs/handover/screens](docs/handover/screens).
-
-## Quick start (already set up on this computer)
-
-```
-pnpm dev
-```
-
-Open http://localhost:3000 and log in with `owner@glow.test`, password `glow-demo-123`.
+## Important
+Tax rates, rounding and bill formats must be confirmed by the salon's CA before going live.
