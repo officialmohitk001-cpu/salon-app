@@ -263,6 +263,55 @@ describe("roles inside one salon", () => {
   });
 });
 
+describe("saving clients", () => {
+  const add = (user: string, salonId: string, mobile: string, consent = false) =>
+    as(db, user, (tx) =>
+      tx.query<{ id: string; message_consent_at: Date | null; message_consent_source: string | null }>(
+        `insert into clients (salon_id, name, mobile, message_consent) values ($1, 'New client', $2, $3)
+         returning id, message_consent_at, message_consent_source`,
+        [salonId, mobile, consent],
+      ),
+    );
+
+  it("lets the owner and receptionist add and edit, but not the stylist", async () => {
+    await add(a.owner, a.id, "+919000000201");
+    const { id } = (await add(a.receptionist, a.id, "+919000000202")).rows[0];
+    const edited = await as(db, a.receptionist, (tx) => tx.query("update clients set name = 'Edited' where id = $1 returning id", [id]));
+    expect(edited.rows.length).toBe(1);
+
+    await expect(add(a.stylist, a.id, "+919000000203")).rejects.toThrow(/row-level security/);
+    const byStylist = await as(db, a.stylist, (tx) => tx.query("update clients set name = 'X' returning id"));
+    expect(byStylist.rows).toEqual([]);
+  });
+
+  it("never touches another salon's clients", async () => {
+    await expect(add(b.receptionist, a.id, "+919000000204")).rejects.toThrow(/row-level security/);
+    const edited = await as(db, b.owner, (tx) => tx.query("update clients set name = 'X' where salon_id = $1 returning id", [a.id]));
+    expect(edited.rows).toEqual([]);
+    await expect(
+      as(db, b.owner, (tx) => tx.query("update clients set salon_id = $1", [a.id])),
+    ).rejects.toThrow(/permission denied/);
+    // Both salons may have the same person as a client, without either one knowing.
+    await add(b.owner, b.id, "+919000000201");
+  });
+
+  it("stamps when consent was given or withdrawn, and nobody can make that up", async () => {
+    const before = (await add(a.receptionist, a.id, "+919000000205")).rows[0];
+    expect(before.message_consent_at).toBeNull();
+    const change = (set: string) =>
+      as(db, a.receptionist, async (tx) =>
+        (await tx.query<{ at: Date | null; source: string }>(
+          `update clients set ${set} where id = $1 returning message_consent_at as at, message_consent_source as source`, [before.id],
+        )).rows[0]);
+    const given = await change("message_consent = true");
+    expect(given).toMatchObject({ source: "front_desk" });
+    expect(given.at).not.toBeNull();
+    expect((await change("name = 'Renamed'")).at).toEqual(given.at);
+    expect((await change("message_consent = false")).at).not.toEqual(given.at);
+    await expect(change("message_consent_at = '2020-01-01'")).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe("business rules held by the database", () => {
   it("makes double-booking impossible, including buffer time, until the first booking is cancelled", async () => {
     const book = (start: string, end: string) =>

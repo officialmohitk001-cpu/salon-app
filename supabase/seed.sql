@@ -52,7 +52,7 @@ select 'a0000000-0000-4000-8000-000000000001', v.* from (values
   ('Eyebrow threading', 'Threading', 10, 0, 6000, '999729', 500, 15)
 ) as v;
 
-insert into public.clients (salon_id, name, mobile, gender, tags, whatsapp_consent, whatsapp_consent_at, whatsapp_consent_source)
+insert into public.clients (salon_id, name, mobile, gender, tags, message_consent, message_consent_at, message_consent_source)
 select 'a0000000-0000-4000-8000-000000000001', name,
        '+9190000001' || lpad(n::text, 2, '0'),
        case when n % 3 = 0 then 'male' else 'female' end,

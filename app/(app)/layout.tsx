@@ -8,6 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = await requireMe();
   const links = [
     ["/", t.nav.home],
+    ...(me.role === "stylist" ? [] : [["/clients", t.nav.clients]]),
     ["/services", t.nav.services],
     ...(me.role === "owner" ? [["/staff", t.nav.staff], ["/settings", t.nav.settings]] : []),
   ];

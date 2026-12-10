@@ -24,3 +24,8 @@
 ## How the privacy tests were checked
 
 One privacy rule was broken on purpose. The tests failed as they should, and the rule was put back.
+
+## Phase 2, step 1: clients
+
+Added the client list, search, add and edit screens for the owner and receptionist, with an optional email and message consent.
+Online database updated with `20261210000005_clients.sql`. 58 rule tests and 12 browser tests pass.

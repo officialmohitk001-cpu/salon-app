@@ -1,16 +1,11 @@
 import { z } from "zod";
 import { t } from "@/lib/i18n";
+import { toE164 } from "@/lib/mobile";
 import { parseHundredths } from "@/lib/money";
 import { STATES } from "@/lib/states";
 
 export const ROLES = ["owner", "receptionist", "stylist"] as const;
 export type Role = (typeof ROLES)[number];
-
-/** Accepts "98765 43210", "098765 43210" or "+91 98765 43210". Returns "+919876543210". */
-export function toE164(input: string): string | null {
-  const digits = input.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
-}
 
 const text = (message: string, max = 120) => z.string(message).trim().min(1, message).max(max, message);
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, t.errors.time);
@@ -86,9 +81,42 @@ export const serviceSchema = z.object({
   active: z.boolean(),
 });
 
+export const GENDERS = ["female", "male", "other"] as const;
+
+const emptyToNull = z.string().trim().length(0).transform(() => null);
+const pastDate = z.union(
+  [emptyToNull, z.iso.date().refine((date) => date >= "1900-01-01" && date <= new Date().toISOString().slice(0, 10))],
+  t.errors.date,
+);
+
+export const clientSchema = z.object({
+  name: text(t.errors.clientName),
+  mobile,
+  email: z.union([emptyToNull, email], t.errors.email),
+  gender: z.union([emptyToNull, z.enum(GENDERS)]),
+  birthday: pastDate,
+  anniversary: pastDate,
+  notes: z.string().trim().max(2000, t.errors.notes),
+  tags: z
+    .string()
+    .transform((value) => [...new Set(value.split(",").map((tag) => tag.trim()).filter(Boolean))])
+    .pipe(z.array(z.string().max(30, t.errors.tags)).max(10, t.errors.tags)),
+  message_consent: z.boolean(),
+});
+
+/** What a search box entry means: digits search the mobile, anything else the name. */
+export function clientFilter(query: string): { column: "name" | "mobile"; pattern: string } | null {
+  const trimmed = query.trim();
+  if (!trimmed) return null;
+  if (/^[+\d\s-]+$/.test(trimmed) && /\d/.test(trimmed)) {
+    return { column: "mobile", pattern: `%${toE164(trimmed) ?? trimmed.replace(/\D/g, "")}%` };
+  }
+  return { column: "name", pattern: `%${trimmed.replace(/[\\%_*]/g, "\\$&")}%` };
+}
+
 export const staffSchema = z.object({
   name: text(t.errors.name, 80),
-  email: z.union([z.string().trim().length(0).transform(() => null), email], t.errors.email),
+  email: z.union([emptyToNull, email], t.errors.email),
   mobile,
   role: z.enum(ROLES),
   active: z.boolean(),

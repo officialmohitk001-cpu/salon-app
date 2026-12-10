@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { formatMobile, toE164 } from "@/lib/mobile";
 import { formatPaise, parseHundredths } from "@/lib/money";
-import { newPasswordSchema, readHours, salonSchema, serviceSchema, staffSchema, toE164 } from "@/lib/validation";
+import { clientFilter, clientSchema, newPasswordSchema, readHours, salonSchema, serviceSchema, staffSchema } from "@/lib/validation";
 
 describe("mobile numbers", () => {
   it.each(["9876543210", "98765 43210", "098765 43210", "+91 98765-43210", "919876543210"])("accepts %s", (input) => {
@@ -73,4 +74,28 @@ it("reads only the ticked working days", () => {
   form.set("end-2", "19:00");
   form.set("start-3", "10:00");
   expect(readHours(form)).toEqual([{ weekday: 2, starts_at: "10:00", ends_at: "19:00" }]);
+});
+
+describe("clients", () => {
+  const client = {
+    name: " Aarti ", mobile: "98765 43210", email: "", gender: "", birthday: "", anniversary: "",
+    notes: "", tags: "VIP, Bridal,, VIP", message_consent: false,
+  };
+  it("tidies up details and leaves optional ones empty", () => {
+    expect(clientSchema.parse(client)).toEqual({
+      name: "Aarti", mobile: "+919876543210", email: null, gender: null, birthday: null, anniversary: null,
+      notes: "", tags: ["VIP", "Bridal"], message_consent: false,
+    });
+  });
+  it.each([{ birthday: "2999-01-01" }, { birthday: "1990-02-30" }, { email: "nope" }, { mobile: "123" }, { name: " " }, { tags: "x".repeat(31) }])(
+    "rejects %j", (wrong) => expect(clientSchema.safeParse({ ...client, ...wrong }).success).toBe(false),
+  );
+  it("searches digits in the mobile and words in the name", () => {
+    expect(clientFilter("  ")).toBeNull();
+    expect(clientFilter("3210")).toEqual({ column: "mobile", pattern: "%3210%" });
+    expect(clientFilter("098765 43210")).toEqual({ column: "mobile", pattern: "%+919876543210%" });
+    expect(clientFilter("aar")).toEqual({ column: "name", pattern: "%aar%" });
+    expect(clientFilter("50%_off")).toEqual({ column: "name", pattern: "%50\\%\\_off%" });
+  });
+  it("shows mobiles the Indian way", () => expect(formatMobile("+919876543210")).toBe("98765 43210"));
 });

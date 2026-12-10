@@ -14,3 +14,6 @@
 - 2026-12-10: All Supabase calls happen on the server; the browser never receives a Supabase key.
 - 2026-12-10: The 6-digit code email is switched off until an email service (SMTP) is connected, because the Supabase free plan refuses custom emails. Until then only the demo accounts can log in.
 - 2026-12-10: Handover documents live in `docs/handover`. Update STATUS.md and WORKLOG.md at the end of every phase.
+- 2026-12-10: One consent covers booking messages by email and WhatsApp, because email comes first and WhatsApp later. The database stamps its date and source.
+- 2026-12-10: Client search does not put names or numbers in the web address, so they stay out of server logs.
+- 2026-12-10: Clients cannot be deleted in the app yet. A DPDP deletion request needs a way to remove personal details while keeping bills; decide this in Phase 3.

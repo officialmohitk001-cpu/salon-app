@@ -31,6 +31,13 @@ export async function requireMe() {
   return (await getMe()) ?? redirect("/setup");
 }
 
+/** Owner or receptionist. */
+export async function requireFrontDesk() {
+  const me = await requireMe();
+  if (me.role === "stylist") redirect("/");
+  return me;
+}
+
 export async function requireOwner() {
   const me = await requireMe();
   if (me.role !== "owner") redirect("/");

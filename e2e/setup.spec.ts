@@ -52,6 +52,27 @@ test("receptionist cannot open staff or edit prices", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Beard trim/ })).toHaveCount(0);
 });
 
+test("receptionist finds a client by name or last 4 digits", async ({ page }) => {
+  await logIn(page, "reception@glow.test");
+  await page.getByRole("link", { name: "Clients" }).click();
+  const search = page.getByLabel("Search by name or mobile");
+  await search.fill("0102");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Bhavna Demo/ })).toBeVisible();
+  await search.fill("aart");
+  await expect(page.getByRole("link", { name: /Aarti Demo/ })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await search.fill("nobody at all");
+  await expect(page.getByText("No client found.")).toBeVisible();
+});
+
+test("stylist has no client or staff screens", async ({ page }) => {
+  await logIn(page, "stylist@glow.test");
+  await expect(page.getByRole("link", { name: "Clients" })).toHaveCount(0);
+  await page.goto("/clients");
+  await expect(page).toHaveURL(/localhost:3000\/$/);
+});
+
 test("a new owner sets up a salon and sees only their own data", async ({ page }) => {
   const stamp = String(Date.now()).slice(-8);
   await logIn(page, "new-owner@glow.test");
@@ -89,4 +110,24 @@ test("a new owner sets up a salon and sees only their own data", async ({ page }
   await expect(page.getByLabel("Commission %")).toHaveValue("12.5");
   await expect(page.getByLabel("Monday", { exact: true })).not.toBeChecked();
   await expect(page.getByLabel("Tuesday", { exact: true })).toBeChecked();
+
+  // Clients: the demo salon's are invisible, a number is used once, and details survive a save.
+  await page.goto("/clients");
+  await expect(page.getByText("Aarti Demo")).toHaveCount(0);
+  for (const name of [`Client ${stamp}`, "Copy"]) {
+    await page.goto("/clients/new");
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByLabel("Mobile number").fill(`80${stamp}`);
+    await page.getByLabel("Tags").fill("VIP, Bridal");
+    await page.getByLabel(/Client agrees/).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    if (name === "Copy") await expect(page.getByText("You already have a client with this mobile number.")).toBeVisible();
+    else await expect(page).toHaveURL(/\/clients$/);
+  }
+  await page.goto("/clients");
+  await page.getByLabel("Search by name or mobile").fill(stamp.slice(-4));
+  await page.getByRole("link", { name: new RegExp(`Client ${stamp}`) }).click();
+  await expect(page.getByLabel("Tags")).toHaveValue("VIP, Bridal");
+  await expect(page.getByLabel(/Client agrees/)).toBeChecked();
+  await expect(page.getByText(/Agreed on/)).toBeVisible();
 });

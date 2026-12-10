@@ -107,7 +107,7 @@ Not done yet, so treat these steps as a plan, not a tested recipe.
 - [ ] The **Site URL** in Supabase (**Authentication > URL Configuration**) changed from `localhost` to the real address
 - [ ] Backups: check what your Supabase plan includes
 - [ ] GST rules confirmed with a CA
-- [ ] A database change is always a **new** file in `supabase/migrations`. Never edit the existing four.
+- [ ] A database change is always a **new** file in `supabase/migrations`. Never edit the existing ones.
 
 ## If something goes wrong
 
