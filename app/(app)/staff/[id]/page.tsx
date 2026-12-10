@@ -13,10 +13,11 @@ import { saveStaff } from "../actions";
 
 type Person = {
   name: string;
-  mobile: string;
+  email: string | null;
+  mobile: string | null;
   role: Role;
   active: boolean;
-  staff_commissions: { commission_bps: number } | null;
+  staff_commissions: { commission_bps: number }[]; // at most one row, but the database API returns a list
   staff_hours: { weekday: number; starts_at: string; ends_at: string }[];
 };
 
@@ -32,7 +33,7 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ id
   if (!isNew) {
     const { data } = await supabase
       .from("staff")
-      .select("name, mobile, role, active, staff_commissions (commission_bps), staff_hours (weekday, starts_at, ends_at)")
+      .select("name, email, mobile, role, active, staff_commissions (commission_bps), staff_hours (weekday, starts_at, ends_at)")
       .eq("id", id)
       .maybeSingle();
     if (!data) notFound();
@@ -48,8 +49,11 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ id
         <Field label={t.staff.name} htmlFor="name">
           <Input id="name" name="name" defaultValue={person?.name} maxLength={80} required />
         </Field>
-        <Field label={t.staff.mobile} htmlFor="mobile" hint={isSelf ? t.staff.self : t.staff.mobileHint}>
-          <Input id="mobile" name="mobile" type="tel" defaultValue={person?.mobile} readOnly={isSelf} required />
+        <Field label={t.staff.email} htmlFor="email" hint={isSelf ? t.staff.self : t.staff.emailHint}>
+          <Input id="email" name="email" type="email" autoComplete="off" defaultValue={person?.email ?? ""} readOnly={isSelf} />
+        </Field>
+        <Field label={t.staff.mobile} htmlFor="mobile">
+          <Input id="mobile" name="mobile" type="tel" defaultValue={person?.mobile ?? ""} required />
         </Field>
         {isSelf ? (
           <>
@@ -64,7 +68,7 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ id
           </Field>
         )}
         <Field label={t.staff.commission} htmlFor="commission_bps" hint={t.staff.commissionHint}>
-          <Input id="commission_bps" name="commission_bps" inputMode="decimal" defaultValue={(person?.staff_commissions?.commission_bps ?? 0) / 100} required />
+          <Input id="commission_bps" name="commission_bps" inputMode="decimal" defaultValue={(person?.staff_commissions[0]?.commission_bps ?? 0) / 100} required />
         </Field>
         <fieldset>
           <legend className="mb-2 font-medium">{t.staff.hours}</legend>

@@ -12,6 +12,14 @@ Dec 10, 2026 · @Mohit Kumar
 - **Platform:** a responsive web app that works on a laptop at the front desk and on a phone. No app-store install in version 1; it can be added to the home screen as an installable web app (PWA).
 - **Language:** English UI at launch, with Hindi as the first added language. Client-facing WhatsApp messages in English and Hindi from day one.
 
+## Scope changes (2026-12-10)
+
+**These decisions override anything below that says otherwise.**
+
+- **AI booking assistant: dropped.** Clients book on the public booking page.
+- **WhatsApp messages: set aside for later.** Confirmations, reminders and bills go by email first, so clients need an optional email field.
+- **Mobile OTP login: set aside for later.** Owners and staff log in with email + password.
+
 ## MVP scope
 
 **Version 1 does four jobs well: book, remind, bill, remember the client.** Everything else waits until 20 salons use it daily.
@@ -40,7 +48,7 @@ Dec 10, 2026 · @Mohit Kumar
 | Stylist / staff | Own phone | See own schedule, mark service started/done, add client notes, see own commission | See other staff earnings or edit bills |
 | Client | WhatsApp + a booking web page | Book, reschedule, cancel within policy, get reminders and bills | Log in to the app (no client account in version 1) |
 
-**Login:** phone number + OTP for owner and staff (familiar in India, no passwords to forget). Each salon gets one account; staff are invited by the owner.
+**Login:** email + password for owner and staff. The email is confirmed once with a 6-digit code; the same step resets a forgotten password. Mobile OTP may come later. Each salon gets one account; staff are invited by the owner.
 
 ## Appointments and staff calendar
 
@@ -158,7 +166,7 @@ Dec 10, 2026 · @Mohit Kumar
 | --- | --- | --- |
 | Salon | name, address, GSTIN, state, invoice prefix, tax mode, WhatsApp number, policies | Everything |
 | Location | name, address, hours | Salon (one per salon in v1) |
-| User (staff) | name, mobile, role, working hours, commission %, active | Salon |
+| User (staff) | name, mobile, email (for login), role, working hours, commission %, active | Salon |
 | Leave / break | staff, start, end, reason | User |
 | Service | name, category, duration, price, SAC, GST %, buffer, return interval (days) | Salon |
 | Product | name, price, HSN, GST % | Salon |
@@ -184,7 +192,7 @@ Staff use the web app; clients reach the salon through WhatsApp or the booking p
 | Layer | Recommended choice | Why |
 | --- | --- | --- |
 | Web app | Next.js (React), installable as a PWA | One codebase for laptop and phone; large hiring pool in India |
-| Backend + database | Supabase (Postgres, auth with phone OTP, file storage, row-level security per salon) | Managed, cheap at small scale, keeps each salon's data separate |
+| Backend + database | Supabase (Postgres, auth with email + password, file storage, row-level security per salon) | Managed, cheap at small scale, keeps each salon's data separate |
 | Hosting | Vercel or similar, India/Singapore region | Fast page loads in India |
 | WhatsApp | Official Cloud API via an Indian BSP | Template approval, number onboarding and local support |
 | AI assistant | A hosted LLM API with strict tools (check slots, create booking) | No model training needed; answers only from salon data |

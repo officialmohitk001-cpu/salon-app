@@ -1,5 +1,18 @@
 -- DEMO DATA for the development project only. All names and numbers are made up.
--- Log in with code 123456 as: 90000 00001 (owner), 90000 00002 (receptionist), 90000 00003 (stylist).
+-- Log in with password glow-demo-123 as owner@glow.test, reception@glow.test or stylist@glow.test.
+-- new-owner@glow.test has no salon yet, for trying out the first-time setup.
+
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change, email_change_token_new) -- Supabase login fails if these four are null
+select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', email,
+  extensions.crypt('glow-demo-123', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
+from unnest(array['owner@glow.test', 'reception@glow.test', 'stylist@glow.test', 'new-owner@glow.test']) as email;
+
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+select id::text, id, jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), 'email', now(), now()
+from auth.users where email like '%@glow.test';
 
 insert into public.salons (id, name, state_code, tax_mode, gstin, prices_include_tax, invoice_prefix, whatsapp_number, cancellation_policy)
 values ('a0000000-0000-4000-8000-000000000001', 'Glow Demo Salon', '27', 'gst', '27ABCDE1234F1Z5', true, 'GLOW',
@@ -9,10 +22,10 @@ insert into public.locations (id, salon_id, address, opens_at, closes_at, weekly
 values ('a0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001',
         '12 Demo Street, Bandra West, Mumbai 400050', '10:00', '20:00', '{1}');
 
-insert into public.staff (id, salon_id, name, mobile, role) values
-  ('a0000000-0000-4000-8000-000000000011', 'a0000000-0000-4000-8000-000000000001', 'Priya Demo', '+919000000001', 'owner'),
-  ('a0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-000000000001', 'Ravi Demo', '+919000000002', 'receptionist'),
-  ('a0000000-0000-4000-8000-000000000013', 'a0000000-0000-4000-8000-000000000001', 'Sunita Demo', '+919000000003', 'stylist');
+insert into public.staff (id, salon_id, name, email, mobile, role) values
+  ('a0000000-0000-4000-8000-000000000011', 'a0000000-0000-4000-8000-000000000001', 'Priya Demo', 'owner@glow.test', '+919000000001', 'owner'),
+  ('a0000000-0000-4000-8000-000000000012', 'a0000000-0000-4000-8000-000000000001', 'Ravi Demo', 'reception@glow.test', '+919000000002', 'receptionist'),
+  ('a0000000-0000-4000-8000-000000000013', 'a0000000-0000-4000-8000-000000000001', 'Sunita Demo', 'stylist@glow.test', '+919000000003', 'stylist');
 
 insert into public.staff_commissions (salon_id, staff_id, commission_bps) values
   ('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000011', 0),

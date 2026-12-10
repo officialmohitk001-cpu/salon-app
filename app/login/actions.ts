@@ -1,29 +1,48 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { ActionState } from "@/components/action-form";
 import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
-import { codeSchema, loginSchema } from "@/lib/validation";
+import { emailSchema, loginSchema, newPasswordSchema } from "@/lib/validation";
 
-export type LoginState = { mobile?: string; error?: string };
+export async function logIn(_state: ActionState, form: FormData): Promise<ActionState> {
+  const input = loginSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: input.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(input.data);
+  if (error) {
+    const wrong = error.code === "invalid_credentials" || error.code === "email_not_confirmed";
+    return { error: wrong ? t.errors.wrongLogin : t.errors.loginFailed };
+  }
+  redirect("/");
+}
 
-/** First submit sends the code; the second one checks it. */
-export async function logIn(_state: LoginState, form: FormData): Promise<LoginState> {
+export type PasswordState = { email?: string; error?: string };
+
+/** For new people and forgotten passwords. First submit emails a code; the second checks it and saves the password. */
+export async function setPassword(_state: PasswordState, form: FormData): Promise<PasswordState> {
   const supabase = await createClient();
 
   if (!form.has("code")) {
-    const input = loginSchema.safeParse(Object.fromEntries(form));
+    const input = emailSchema.safeParse(Object.fromEntries(form));
     if (!input.success) return { error: input.error.issues[0].message };
-    const { error } = await supabase.auth.signInWithOtp({ phone: input.data.mobile });
-    return error ? { error: t.errors.sendFailed } : { mobile: input.data.mobile };
+    const { error } = await supabase.auth.signInWithOtp({ email: input.data.email });
+    return error ? { error: t.errors.sendFailed } : { email: input.data.email };
   }
 
-  const input = codeSchema.safeParse(Object.fromEntries(form));
-  const mobile = String(form.get("mobile"));
-  if (!input.success) return { mobile, error: input.error.issues[0].message };
-  const { error } = await supabase.auth.verifyOtp({ phone: input.data.mobile, token: input.data.code, type: "sms" });
-  if (error) return { mobile, error: t.errors.wrongCode };
+  const input = newPasswordSchema.safeParse(Object.fromEntries(form));
+  const email = String(form.get("email"));
+  if (!input.success) return { email, error: input.error.issues[0].message };
+  const { error } = await supabase.auth.verifyOtp({ email: input.data.email, token: input.data.code, type: "email" });
+  if (error) return { email, error: t.errors.wrongCode };
 
+  const update = await supabase.auth.updateUser({ password: input.data.password });
+  if (update.error && update.error.code !== "same_password") {
+    // The code is used up, so start again instead of leaving them logged in without a known password.
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: t.errors.passwordFailed };
+  }
   redirect("/");
 }
 

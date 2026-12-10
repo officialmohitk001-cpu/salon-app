@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPaise, parseHundredths } from "@/lib/money";
-import { readHours, salonSchema, serviceSchema, toE164 } from "@/lib/validation";
+import { newPasswordSchema, readHours, salonSchema, serviceSchema, staffSchema, toE164 } from "@/lib/validation";
 
 describe("mobile numbers", () => {
   it.each(["9876543210", "98765 43210", "098765 43210", "+91 98765-43210", "919876543210"])("accepts %s", (input) => {
@@ -10,6 +10,20 @@ describe("mobile numbers", () => {
   it.each(["", "12345", "5876543210", "98765432101", "+1 415 555 0100"])("rejects %j", (input) => {
     expect(toE164(input)).toBeNull();
   });
+});
+
+it("tidies the login email and needs a 6-digit code and 8-character password", () => {
+  const input = { email: " Owner@Glow.TEST ", code: "123456", password: "12345678" };
+  expect(newPasswordSchema.parse(input).email).toBe("owner@glow.test");
+  for (const bad of [{ email: "owner" }, { code: "12345" }, { password: "1234567" }]) {
+    expect(newPasswordSchema.safeParse({ ...input, ...bad }).success).toBe(false);
+  }
+});
+
+it("allows staff without an email but not a broken one", () => {
+  const staff = { name: "Asha", email: "", mobile: "98765 43210", role: "stylist", active: true, commission_bps: "10", hours: [] };
+  expect(staffSchema.parse(staff).email).toBeNull();
+  expect(staffSchema.safeParse({ ...staff, email: "asha@" }).success).toBe(false);
 });
 
 describe("money", () => {

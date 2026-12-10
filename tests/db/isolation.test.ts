@@ -26,10 +26,11 @@ async function acceptInvites(user: string) {
 /** Builds a salon through the same functions the app uses, then puts a row in every other table. */
 async function createSalon(n: number): Promise<Salon> {
   const phone = (i: number) => `+9190000${n}000${i}`;
+  const email = (i: number) => `person${i}@salon${n}.test`;
   const [owner, receptionist, stylist] = [uuid(n * 10 + 1), uuid(n * 10 + 2), uuid(n * 10 + 3)];
-  await signUp(db, owner, phone(1));
-  await signUp(db, receptionist, phone(2));
-  await signUp(db, stylist, phone(3));
+  await signUp(db, owner, email(1));
+  await signUp(db, receptionist, email(2));
+  await signUp(db, stylist, email(3));
 
   const hours = JSON.stringify([{ weekday: 2, starts_at: "10:00", ends_at: "20:00" }]);
   const { id, stylistStaffId } = await as(db, owner, async (tx) => {
@@ -37,10 +38,10 @@ async function createSalon(n: number): Promise<Salon> {
       "select public.save_salon($1, 'Owner', 'Address', '27', 'none', null, true, 'INV', '10:00', '20:00', '{1}') as id",
       [`Salon ${n}`],
     );
-    await tx.query("select public.save_staff(null, 'Reception', $1, 'receptionist', true, 0, $2)", [phone(2), hours]);
+    await tx.query("select public.save_staff(null, 'Reception', $1, $2, 'receptionist', true, 0, $3)", [email(2), phone(2), hours]);
     const staff = await tx.query<{ id: string }>(
-      "select public.save_staff(null, 'Stylist', $1, 'stylist', true, 1000, $2) as id",
-      [phone(3), hours],
+      "select public.save_staff(null, 'Stylist', $1, $2, 'stylist', true, 1000, $3) as id",
+      [email(3), phone(3), hours],
     );
     return { id: salon.rows[0].id, stylistStaffId: staff.rows[0].id };
   });
@@ -133,7 +134,7 @@ describe("one salon can never see another salon's data", () => {
   });
 
   it("gives a logged-in person without a salon nothing", async () => {
-    await signUp(db, uuid(90), "+919000090000");
+    await signUp(db, uuid(90), "nobody@example.test");
     for (const table of tables) expect(await count(uuid(90), table), table).toBe(0);
   });
 
@@ -146,7 +147,7 @@ describe("one salon can never see another salon's data", () => {
       ),
     ).rejects.toThrow(/row-level security/);
     await expect(
-      as(db, b.owner, (tx) => tx.query("select public.save_staff($1, 'X', '+919000099999', 'stylist', true, 0, '[]')", [a.stylistStaffId])),
+      as(db, b.owner, (tx) => tx.query("select public.save_staff($1, 'X', null, '+919000099999', 'stylist', true, 0, '[]')", [a.stylistStaffId])),
     ).rejects.toThrow(/not_found/);
     await expect(
       as(db, b.owner, (tx) =>
@@ -157,14 +158,23 @@ describe("one salon can never see another salon's data", () => {
 });
 
 describe("joining a salon", () => {
-  const addStaff = (owner: string, mobile: string) =>
-    as(db, owner, (tx) => tx.query<{ id: string }>("select public.save_staff(null, 'New', $1, 'stylist', true, 0, '[]') as id", [mobile]));
+  const addStaff = (owner: string, email: string) =>
+    as(db, owner, (tx) => tx.query<{ id: string }>("select public.save_staff(null, 'New', $1, null, 'stylist', true, 0, '[]') as id", [email]));
 
   it("never joins anyone without their yes, and only to their own invite", async () => {
     const [person, stranger] = [uuid(91), uuid(92)];
-    await signUp(db, person, "+919000091000");
-    await signUp(db, stranger, "+919000092000");
-    const staffId = (await addStaff(a.owner, "+919000091000")).rows[0].id;
+    await signUp(db, person, "person@example.test", false);
+    await signUp(db, stranger, "stranger@example.test");
+    const staffId = (await addStaff(a.owner, "person@example.test")).rows[0].id;
+
+    // Anyone can type someone else's email, so it counts for nothing until it is confirmed.
+    expect(await invites(person)).toEqual([]);
+    await expect(
+      as(db, person, (tx) =>
+        tx.query("select public.save_salon('X', 'X', 'X', '27', 'none', null, true, 'INV', '10:00', '20:00', '{}')"),
+      ),
+    ).rejects.toThrow(/not_allowed/);
+    await db.query("update auth.users set email_confirmed_at = now() where id = $1", [person]);
 
     expect(await count(person, "services")).toBe(0);
     expect(await invites(stranger)).toEqual([]);
@@ -175,16 +185,16 @@ describe("joining a salon", () => {
     expect(await count(person, "services")).toBeGreaterThan(0);
   });
 
-  it("does not reveal that a number works elsewhere, or move that person", async () => {
-    await addStaff(b.owner, "+919000010003"); // salon A's stylist: accepted without any hint
+  it("does not reveal that an email works elsewhere, or move that person", async () => {
+    await addStaff(b.owner, "person3@salon1.test"); // salon A's stylist: accepted without any hint
     expect(await invites(a.stylist)).toEqual([]);
     const seen = await as(db, a.stylist, (tx) => tx.query<{ salon_id: string }>("select salon_id from staff"));
     expect(seen.rows).toEqual([{ salon_id: a.id }]);
   });
 
   it("lets an invited person ignore the invite and open their own salon", async () => {
-    await signUp(db, uuid(93), "+919000093000");
-    await addStaff(a.owner, "+919000093000");
+    await signUp(db, uuid(93), "invited@example.test");
+    await addStaff(a.owner, "invited@example.test");
     await as(db, uuid(93), (tx) =>
       tx.query("select public.save_salon('Own', 'Me', 'Addr', '27', 'none', null, true, 'INV', '10:00', '20:00', '{}')"),
     );
@@ -199,7 +209,7 @@ describe("roles inside one salon", () => {
       const changed = await as(db, user, (tx) => tx.query("update services set price_paise = 1 returning id"));
       expect(changed.rows).toEqual([]);
       await expect(
-        as(db, user, (tx) => tx.query("select public.save_staff(null, 'X', '+919000099998', 'owner', true, 0, '[]')")),
+        as(db, user, (tx) => tx.query("select public.save_staff(null, 'X', null, '+919000099998', 'owner', true, 0, '[]')")),
       ).rejects.toThrow(/not_allowed/);
       await expect(
         as(db, user, (tx) =>
@@ -245,8 +255,10 @@ describe("roles inside one salon", () => {
     ).rejects.toThrow(/permission denied/);
   });
 
-  it("unlinks the old login when a staff mobile number changes", async () => {
+  it("unlinks the old login when a staff email changes, but not when the mobile does", async () => {
     await as(db, b.owner, (tx) => tx.query("update staff set mobile = '+919000088888' where id = $1", [b.stylistStaffId]));
+    expect(await count(b.stylist, "services")).toBe(1);
+    await as(db, b.owner, (tx) => tx.query("update staff set email = 'new@salon2.test' where id = $1", [b.stylistStaffId]));
     expect(await count(b.stylist, "services")).toBe(0);
   });
 });

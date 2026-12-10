@@ -35,8 +35,15 @@ const hundredths = (message: string, max: number) =>
 const minutes = (message: string, min: number, max: number) =>
   z.string(message).regex(/^\d+$/, message).transform(Number).pipe(z.number().min(min, message).max(max, message));
 
-export const loginSchema = z.object({ mobile });
-export const codeSchema = z.object({ mobile, code: z.string().trim().regex(/^\d{6}$/, t.errors.code) });
+const email = z.string(t.errors.email).trim().toLowerCase().pipe(z.email(t.errors.email));
+
+export const emailSchema = z.object({ email });
+export const loginSchema = z.object({ email, password: z.string().min(1, t.errors.wrongLogin) });
+export const newPasswordSchema = z.object({
+  email,
+  code: z.string().trim().regex(/^\d{6}$/, t.errors.code),
+  password: z.string().min(8, t.errors.password).max(72, t.errors.password), // 72 is the most Supabase accepts
+});
 
 export const salonSchema = z
   .object({
@@ -81,6 +88,7 @@ export const serviceSchema = z.object({
 
 export const staffSchema = z.object({
   name: text(t.errors.name, 80),
+  email: z.union([z.string().trim().length(0).transform(() => null), email], t.errors.email),
   mobile,
   role: z.enum(ROLES),
   active: z.boolean(),

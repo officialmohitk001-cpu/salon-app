@@ -10,9 +10,12 @@ export const t = {
   },
   nav: { home: "Home", services: "Services", staff: "Staff", settings: "Settings" },
   login: {
-    title: "Log in", intro: "We will send a 6-digit code to your mobile.", mobile: "Mobile number",
-    send: "Send code", code: "6-digit code", sentTo: "Code sent to", verify: "Log in", change: "Use another number",
-    devHint: "Test mode: no SMS is sent. Use number 90000 00001 and code 123456.",
+    title: "Log in", email: "Email", password: "Password", firstTime: "First time here, or forgot password?",
+    setTitle: "Set your password", intro: "We will email you a 6-digit code.", send: "Send code",
+    code: "6-digit code", sentTo: "Code sent to", change: "Use another email",
+    newPassword: "New password", passwordHint: "At least 8 characters.", savePassword: "Save and log in",
+    back: "Back to log in",
+    devHint: "Demo salon: owner@glow.test with password glow-demo-123.",
   },
   setup: {
     title: "Set up your salon", intro: "Step 1 of 3. You can change all of this later.",
@@ -38,9 +41,9 @@ export const t = {
   },
   staff: {
     title: "Staff", add: "Add staff", edit: "Edit staff", name: "Name", mobile: "Mobile number",
-    mobileHint: "They log in with this number.", role: "Role", commission: "Commission %",
+    email: "Email", emailHint: "They log in with this email. Leave empty if they do not need to log in.", role: "Role", commission: "Commission %",
     commissionHint: "Share of each service they do.", hours: "Working hours", active: "Works here",
-    self: "You cannot change your own number, role or status.", noHours: "No working hours set",
+    self: "You cannot change your own email, role or status.", noHours: "No working hours set",
     waiting: "Has not joined yet", finish: "Finish setup",
   },
   home: {
@@ -51,7 +54,10 @@ export const t = {
   errors: {
     generic: "Could not save. Please try again.",
     mobile: "Enter a 10-digit Indian mobile number.", code: "Enter the 6-digit code.",
-    sendFailed: "Could not send a code to this number. Please check it and try again.",
+    email: "Enter a valid email address.", password: "The password must have 8 to 72 characters.",
+    wrongLogin: "Wrong email or password.", loginFailed: "Could not log in. Please try again in a minute.",
+    sendFailed: "Could not send a code. Please check the email and try again in a minute.",
+    passwordFailed: "Could not save this password. Please ask for a new code and choose a different one.",
     wrongCode: "That code is wrong or has expired.",
     name: "Enter a name.", salonName: "Enter your salon's name.", address: "Enter the salon's address.",
     state: "Choose your state.", taxMode: "Choose your GST option.",
@@ -64,7 +70,8 @@ export const t = {
     percent: "Enter a percentage between 0 and 100.", sac: "The SAC code has 4 to 8 digits.",
     returnInterval: "Return days must be between 1 and 730, or empty.",
     serviceExists: "You already have a service with this name.",
+    emailTaken: "This email is already used by an active staff member.",
     mobileTaken: "This mobile number is already used by someone on your staff.",
-    self: "You cannot change your own number, role or status.",
+    self: "You cannot change your own email, role or status.",
   },
 } as const;

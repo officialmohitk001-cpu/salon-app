@@ -1,7 +1,7 @@
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
-  // Settings for the DEVELOPMENT project only. Never push this file to a project with real salons:
-  // the fixed test codes below would let anyone log in with those numbers.
+  // Settings for the DEVELOPMENT project only. Never load seed.sql into a project with real salons:
+  // its demo accounts have a password that is written in this repository.
   "project_id": "salon-dev",
   "db": {
     "major_version": 17,
@@ -11,25 +11,21 @@
   "auth": {
     "enable_signup": true,
     "enable_anonymous_sign_ins": false,
-    "email": { "enabled": false },
-    "sms": {
+    "minimum_password_length": 8,
+    "email": {
       "enabled": true,
       "enable_confirmations": true,
-      // Phone numbers (without +) that log in with a fixed code; no SMS is sent.
-      "test_otp": {
-        "919000000001": "123456",
-        "919000000002": "123456",
-        "919000000003": "123456",
-        "919000000004": "123456",
-        "919000000005": "123456"
-      },
-      // Placeholder: Supabase needs a provider switched on before phone login works at all.
-      "twilio": {
-        "enabled": true,
-        "account_sid": "dev-placeholder",
-        "message_service_sid": "dev-placeholder",
-        "auth_token": "dev-placeholder"
-      }
-    }
+      "secure_password_change": true,
+      "otp_length": 6,
+      "otp_expiry": 3600
+      // SWITCH ON AFTER CONNECTING AN EMAIL SERVICE (SMTP): the free plan refuses custom emails without one.
+      // Until then nobody can sign up or reset a password, only the demo accounts work. See docs/handover/SETUP.md.
+      // Both emails show a code to type in, never a link. "confirmation" goes to new people, "magic_link" to known ones.
+      // "template": {
+      //   "confirmation": { "subject": "Your Salon Manager code", "content_path": "./supabase/templates/code.html" },
+      //   "magic_link": { "subject": "Your Salon Manager code", "content_path": "./supabase/templates/code.html" }
+      // }
+    },
+    "sms": { "enabled": false }
   }
 }

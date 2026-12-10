@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function logIn(page: Page, mobile: string) {
+async function logIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel("Mobile number").fill(mobile);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("glow-demo-123");
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL((url) => url.pathname !== "/login");
   // The home page sends people without a salon on to /setup.
@@ -18,17 +17,20 @@ async function logIn(page: Page, mobile: string) {
   }
 }
 
-test("login rejects a bad number and protects the other pages", async ({ page }) => {
+test("login rejects a wrong password and protects the other pages", async ({ page }) => {
   await page.goto("/staff");
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel("Mobile number").fill("12345");
-  await page.getByRole("button", { name: "Send code" }).click();
-  await expect(page.getByText("Enter a 10-digit Indian mobile number.")).toBeVisible();
-  await expect(page.getByLabel("Mobile number")).toHaveValue("12345");
+  await page.getByLabel("Email").fill("owner@glow.test");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText("Wrong email or password.")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("owner@glow.test");
+  await page.getByRole("link", { name: /forgot password/ }).click();
+  await expect(page.getByRole("button", { name: "Send code" })).toBeVisible();
 });
 
 test("demo owner sees and edits the demo salon", async ({ page }) => {
-  await logIn(page, "90000 00001");
+  await logIn(page, "owner@glow.test");
   await expect(page.getByText("Glow Demo Salon")).toBeVisible();
   await page.getByRole("link", { name: "Services", exact: true }).click();
   await page.getByRole("link", { name: /Beard trim/ }).click();
@@ -41,7 +43,7 @@ test("demo owner sees and edits the demo salon", async ({ page }) => {
 });
 
 test("receptionist cannot open staff or edit prices", async ({ page }) => {
-  await logIn(page, "90000 00002");
+  await logIn(page, "reception@glow.test");
   await expect(page.getByRole("link", { name: "Staff" })).toHaveCount(0);
   await page.goto("/staff");
   await expect(page).toHaveURL(/localhost:3000\/$/);
@@ -52,7 +54,7 @@ test("receptionist cannot open staff or edit prices", async ({ page }) => {
 
 test("a new owner sets up a salon and sees only their own data", async ({ page }) => {
   const stamp = String(Date.now()).slice(-8);
-  await logIn(page, "90000 00005");
+  await logIn(page, "new-owner@glow.test");
 
   // Only the very first run has no salon; later runs continue with the same test salon.
   if (page.url().endsWith("/setup")) {

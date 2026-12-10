@@ -1,26 +1,28 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
+import { Field } from "@/components/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
-import { LoginForm } from "./login-form";
+import { logIn } from "./actions";
 
 export default async function LoginPage() {
   const supabase = await createClient();
   if ((await supabase.auth.getClaims()).data) redirect("/");
   return (
-    <main className="mx-auto grid max-w-sm gap-4 p-4 pt-16">
-      <p className="text-center text-lg font-semibold text-primary">{t.appName}</p>
-      <Card>
-        <CardHeader>
-          <h1 className="text-xl font-semibold">{t.login.title}</h1>
-        </CardHeader>
-        <CardContent>
-          <LoginForm />
-        </CardContent>
-      </Card>
-      {process.env.NODE_ENV === "development" && (
-        <p className="text-center text-sm text-muted-foreground">{t.login.devHint}</p>
-      )}
-    </main>
+    <>
+      <h1 className="text-xl font-semibold">{t.login.title}</h1>
+      <ActionForm action={logIn} submitLabel={t.login.title}>
+        <Field label={t.login.email} htmlFor="email">
+          <Input id="email" name="email" type="email" autoComplete="username" required />
+        </Field>
+        <Field label={t.login.password} htmlFor="password">
+          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+        </Field>
+      </ActionForm>
+      <Button asChild variant="ghost"><Link href="/login/password">{t.login.firstTime}</Link></Button>
+    </>
   );
 }
