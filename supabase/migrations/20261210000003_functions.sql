@@ -20,14 +20,14 @@ end $$;
 create trigger status_updates_items after update of status on public.appointments
   for each row when (old.status is distinct from new.status) execute function private.status_updates_items();
 
--- Owners cannot lock themselves out, and a changed number must log in again.
+-- Owners cannot lock themselves out. A changed number or a deactivated person must accept a new invite.
 create function private.guard_staff() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   if old.user_id = auth.uid() and (new.mobile, new.role, new.active) is distinct from (old.mobile, old.role, old.active) then
     raise exception 'cannot_change_self' using errcode = 'P0001';
   end if;
-  if new.mobile <> old.mobile then
+  if new.mobile <> old.mobile or not new.active then
     new.user_id := null;
   end if;
   return new;
@@ -36,17 +36,26 @@ create trigger guard_staff before update on public.staff for each row execute fu
 
 revoke execute on all functions in schema private from public;
 
--- Called after every login: links a person to the salon that added their mobile number.
-create function public.claim_staff_invite() returns void
+-- Salons that added the caller's verified mobile number and are waiting for a yes.
+create function public.my_invites() returns table (id uuid, salon_name text, role text)
+language sql stable security definer set search_path = '' as $$
+  select s.id, salon.name, s.role
+  from public.staff s
+  join public.salons salon on salon.id = s.salon_id
+  join auth.users u on u.id = (select auth.uid()) and u.phone_confirmed_at is not null
+  where s.mobile = '+' || u.phone and s.active and s.user_id is null
+    and private.my_salon_id() is null
+$$;
+
+-- Links the caller to a salon. Only the person themselves can do this, never the salon.
+create function public.accept_invite(p_staff_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if private.my_salon_id() is not null then
-    return;
+  update public.staff set user_id = auth.uid()
+  where id = p_staff_id and id in (select i.id from public.my_invites() i);
+  if not found then
+    raise exception 'not_allowed' using errcode = '42501';
   end if;
-  update public.staff s set user_id = u.id
-  from auth.users u
-  where u.id = auth.uid() and u.phone_confirmed_at is not null
-    and s.mobile = '+' || u.phone and s.active and s.user_id is null;
 end $$;
 
 -- Creates the caller's salon, or updates it if they already own one.
@@ -119,4 +128,4 @@ begin
 end $$;
 
 revoke execute on all functions in schema public from public, anon;
-grant execute on function public.claim_staff_invite, public.save_salon, public.save_staff to authenticated;
+grant execute on function public.my_invites, public.accept_invite, public.save_salon, public.save_staff to authenticated;

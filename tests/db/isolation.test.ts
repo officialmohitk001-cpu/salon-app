@@ -14,6 +14,15 @@ let tables: string[];
 const one = async (sql: string, params: unknown[] = []) =>
   (await db.query<{ id: string }>(sql, params)).rows[0].id;
 
+const invites = (user: string) =>
+  as(db, user, async (tx) => (await tx.query<{ id: string; role: string }>("select * from public.my_invites()")).rows);
+
+async function acceptInvites(user: string) {
+  for (const { id } of await invites(user)) {
+    await as(db, user, (tx) => tx.query("select public.accept_invite($1)", [id]));
+  }
+}
+
 /** Builds a salon through the same functions the app uses, then puts a row in every other table. */
 async function createSalon(n: number): Promise<Salon> {
   const phone = (i: number) => `+9190000${n}000${i}`;
@@ -36,7 +45,7 @@ async function createSalon(n: number): Promise<Salon> {
     return { id: salon.rows[0].id, stylistStaffId: staff.rows[0].id };
   });
   for (const user of [receptionist, stylist]) {
-    await as(db, user, (tx) => tx.query("select public.claim_staff_invite()"));
+    await acceptInvites(user);
   }
 
   const location = await one("select id from locations where salon_id = $1", [id]);
@@ -120,7 +129,7 @@ describe("one salon can never see another salon's data", () => {
     for (const table of tables) {
       await expect(as(db, null, (tx) => tx.query(`select * from ${table}`)), table).rejects.toThrow(/permission denied/);
     }
-    await expect(as(db, null, (tx) => tx.query("select public.claim_staff_invite()"))).rejects.toThrow(/permission denied/);
+    await expect(as(db, null, (tx) => tx.query("select * from public.my_invites()"))).rejects.toThrow(/permission denied/);
   });
 
   it("gives a logged-in person without a salon nothing", async () => {
@@ -144,6 +153,43 @@ describe("one salon can never see another salon's data", () => {
         tx.query("insert into staff_hours (salon_id, staff_id, weekday, starts_at, ends_at) values ($1, $2, 3, '10:00', '11:00')", [b.id, a.stylistStaffId]),
       ),
     ).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe("joining a salon", () => {
+  const addStaff = (owner: string, mobile: string) =>
+    as(db, owner, (tx) => tx.query<{ id: string }>("select public.save_staff(null, 'New', $1, 'stylist', true, 0, '[]') as id", [mobile]));
+
+  it("never joins anyone without their yes, and only to their own invite", async () => {
+    const [person, stranger] = [uuid(91), uuid(92)];
+    await signUp(db, person, "+919000091000");
+    await signUp(db, stranger, "+919000092000");
+    const staffId = (await addStaff(a.owner, "+919000091000")).rows[0].id;
+
+    expect(await count(person, "services")).toBe(0);
+    expect(await invites(stranger)).toEqual([]);
+    await expect(
+      as(db, stranger, (tx) => tx.query("select public.accept_invite($1)", [staffId])),
+    ).rejects.toThrow(/not_allowed/);
+    await acceptInvites(person);
+    expect(await count(person, "services")).toBeGreaterThan(0);
+  });
+
+  it("does not reveal that a number works elsewhere, or move that person", async () => {
+    await addStaff(b.owner, "+919000010003"); // salon A's stylist: accepted without any hint
+    expect(await invites(a.stylist)).toEqual([]);
+    const seen = await as(db, a.stylist, (tx) => tx.query<{ salon_id: string }>("select salon_id from staff"));
+    expect(seen.rows).toEqual([{ salon_id: a.id }]);
+  });
+
+  it("lets an invited person ignore the invite and open their own salon", async () => {
+    await signUp(db, uuid(93), "+919000093000");
+    await addStaff(a.owner, "+919000093000");
+    await as(db, uuid(93), (tx) =>
+      tx.query("select public.save_salon('Own', 'Me', 'Addr', '27', 'none', null, true, 'INV', '10:00', '20:00', '{}')"),
+    );
+    const salons = await as(db, uuid(93), (tx) => tx.query<{ name: string }>("select name from salons"));
+    expect(salons.rows).toEqual([{ name: "Own" }]);
   });
 });
 
@@ -173,7 +219,7 @@ describe("roles inside one salon", () => {
   });
 
   it("hides colleagues' commission and the audit log from the receptionist", async () => {
-    expect(await count(a.receptionist, "staff")).toBe(3);
+    expect(await count(a.receptionist, "staff")).toBeGreaterThanOrEqual(3);
     const seen = await as(db, a.receptionist, (tx) => tx.query<{ staff_id: string }>("select staff_id from staff_commissions"));
     expect(seen.rows.map((r) => r.staff_id)).not.toContain(a.stylistStaffId);
     expect(await count(a.receptionist, "audit_log")).toBe(0);
@@ -185,6 +231,8 @@ describe("roles inside one salon", () => {
     await setActive(false);
     expect(await count(b.stylist, "services")).toBe(0);
     await setActive(true);
+    expect(await count(b.stylist, "services")).toBe(0);
+    await acceptInvites(b.stylist);
     expect(await count(b.stylist, "services")).toBe(1);
   });
 

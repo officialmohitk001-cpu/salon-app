@@ -24,8 +24,6 @@ export async function logIn(_state: LoginState, form: FormData): Promise<LoginSt
   const { error } = await supabase.auth.verifyOtp({ phone: input.data.mobile, token: input.data.code, type: "sms" });
   if (error) return { mobile, error: t.errors.wrongCode };
 
-  const claim = await supabase.rpc("claim_staff_invite");
-  if (claim.error) throw claim.error;
   redirect("/");
 }
 

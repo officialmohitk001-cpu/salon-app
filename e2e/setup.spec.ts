@@ -8,7 +8,14 @@ async function logIn(page: Page, mobile: string) {
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL((url) => url.pathname !== "/login");
   // The home page sends people without a salon on to /setup.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Hello|Set up/);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(/Hello|Set up/);
+  // Demo staff accept their invite the first time they log in.
+  const join = page.getByRole("button", { name: "Join Glow Demo Salon" });
+  if (await join.isVisible()) {
+    await join.click();
+    await expect(heading).toHaveText(/Hello/);
+  }
 }
 
 test("login rejects a bad number and protects the other pages", async ({ page }) => {

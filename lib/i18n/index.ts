@@ -17,6 +17,8 @@ export const t = {
   setup: {
     title: "Set up your salon", intro: "Step 1 of 3. You can change all of this later.",
     submit: "Save and add services",
+    inviteText: "has added you as", join: "Join",
+    inviteHint: "Only join if you work here. Otherwise ignore this and set up your own salon below.",
   },
   salon: {
     title: "Salon settings", ownerName: "Your name", name: "Salon name", address: "Address", state: "State",
@@ -39,7 +41,7 @@ export const t = {
     mobileHint: "They log in with this number.", role: "Role", commission: "Commission %",
     commissionHint: "Share of each service they do.", hours: "Working hours", active: "Works here",
     self: "You cannot change your own number, role or status.", noHours: "No working hours set",
-    waiting: "Has not logged in yet", finish: "Finish setup",
+    waiting: "Has not joined yet", finish: "Finish setup",
   },
   home: {
     hello: "Hello", setupTitle: "Salon setup", done: "Done", toDo: "To do",
@@ -62,7 +64,7 @@ export const t = {
     percent: "Enter a percentage between 0 and 100.", sac: "The SAC code has 4 to 8 digits.",
     returnInterval: "Return days must be between 1 and 730, or empty.",
     serviceExists: "You already have a service with this name.",
-    mobileTaken: "This mobile number is already used by an active staff member.",
+    mobileTaken: "This mobile number is already used by someone on your staff.",
     self: "You cannot change your own number, role or status.",
   },
 } as const;

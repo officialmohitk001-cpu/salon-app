@@ -8,6 +8,14 @@ import { saveError } from "@/lib/save-error";
 import { createClient } from "@/lib/supabase/server";
 import { ownerNameSchema, salonSchema } from "@/lib/validation";
 
+export async function acceptInvite(staffId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("accept_invite", { p_staff_id: staffId });
+  if (error) throw error;
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
 export async function saveSalon(_state: ActionState, form: FormData): Promise<ActionState> {
   const me = await getMe();
   if (me && me.role !== "owner") redirect("/");

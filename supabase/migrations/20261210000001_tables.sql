@@ -42,8 +42,10 @@ create table public.staff (
   created_at timestamptz not null default now(),
   unique (salon_id, id)
 );
+-- Unique per salon only: a wider rule would tell one salon which numbers another salon uses.
+create unique index staff_mobile_active on public.staff (salon_id, mobile) where active;
+create index on public.staff (mobile) where user_id is null;
 -- In version 1 a person works at one salon at a time.
-create unique index staff_mobile_active on public.staff (mobile) where active;
 create unique index staff_user_active on public.staff (user_id) where active;
 create index on public.staff (salon_id);
 
