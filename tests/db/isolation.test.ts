@@ -1,0 +1,239 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { beforeAll, describe, expect, it } from "vitest";
+import { as, createDb, signUp } from "./helpers";
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+type Salon = { id: string; owner: string; receptionist: string; stylist: string; stylistStaffId: string };
+
+let db: PGlite;
+let a: Salon;
+let b: Salon;
+let tables: string[];
+
+const one = async (sql: string, params: unknown[] = []) =>
+  (await db.query<{ id: string }>(sql, params)).rows[0].id;
+
+/** Builds a salon through the same functions the app uses, then puts a row in every other table. */
+async function createSalon(n: number): Promise<Salon> {
+  const phone = (i: number) => `+9190000${n}000${i}`;
+  const [owner, receptionist, stylist] = [uuid(n * 10 + 1), uuid(n * 10 + 2), uuid(n * 10 + 3)];
+  await signUp(db, owner, phone(1));
+  await signUp(db, receptionist, phone(2));
+  await signUp(db, stylist, phone(3));
+
+  const hours = JSON.stringify([{ weekday: 2, starts_at: "10:00", ends_at: "20:00" }]);
+  const { id, stylistStaffId } = await as(db, owner, async (tx) => {
+    const salon = await tx.query<{ id: string }>(
+      "select public.save_salon($1, 'Owner', 'Address', '27', 'none', null, true, 'INV', '10:00', '20:00', '{1}') as id",
+      [`Salon ${n}`],
+    );
+    await tx.query("select public.save_staff(null, 'Reception', $1, 'receptionist', true, 0, $2)", [phone(2), hours]);
+    const staff = await tx.query<{ id: string }>(
+      "select public.save_staff(null, 'Stylist', $1, 'stylist', true, 1000, $2) as id",
+      [phone(3), hours],
+    );
+    return { id: salon.rows[0].id, stylistStaffId: staff.rows[0].id };
+  });
+  for (const user of [receptionist, stylist]) {
+    await as(db, user, (tx) => tx.query("select public.claim_staff_invite()"));
+  }
+
+  const location = await one("select id from locations where salon_id = $1", [id]);
+  const service = await one(
+    `insert into services (salon_id, name, duration_min, price_paise, sac, gst_bps)
+     values ($1, 'Haircut', 30, 30000, '999721', 500) returning id`, [id]);
+  await db.query("insert into products (salon_id, name, price_paise, hsn, gst_bps) values ($1, 'Shampoo', 50000, '3305', 1800)", [id]);
+  const client = await one("insert into clients (salon_id, name, mobile) values ($1, 'Served', '+919000000101') returning id", [id]);
+  await db.query("insert into clients (salon_id, name, mobile) values ($1, 'Not served', '+919000000102')", [id]);
+  const appointment = await one(
+    `insert into appointments (salon_id, location_id, client_id, starts_at, ends_at, source)
+     values ($1, $2, $3, '2027-01-05 05:00Z', '2027-01-05 05:30Z', 'phone') returning id`, [id, location, client]);
+  await db.query(
+    `insert into appointment_items (salon_id, appointment_id, service_id, staff_id, starts_at, ends_at, busy_until, price_paise)
+     values ($1, $2, $3, $4, '2027-01-05 05:00Z', '2027-01-05 05:30Z', '2027-01-05 05:40Z', 30000)`,
+    [id, appointment, service, stylistStaffId]);
+  await db.query("insert into staff_leave (salon_id, staff_id, starts_at, ends_at) values ($1, $2, '2027-02-01', '2027-02-02')", [id, stylistStaffId]);
+  const pack = await one(
+    "insert into packages (salon_id, service_id, name, sessions, price_paise, validity_days) values ($1, $2, '5 cuts', 5, 150000, 180) returning id",
+    [id, service]);
+  await db.query(
+    "insert into client_packages (salon_id, client_id, package_id, sessions_total, sessions_left, expires_on) values ($1, $2, $3, 5, 5, '2027-12-31')",
+    [id, client, pack]);
+  await db.query("insert into invoice_counters values ($1, 'invoice', '2026-27', 1)", [id]);
+  const invoice = await one(
+    `insert into invoices (salon_id, client_id, financial_year, sequence, number, tax_mode, subtotal_paise, total_paise)
+     values ($1, $2, '2026-27', 1, 'INV-1', 'none', 30000, 30000) returning id`, [id, client]);
+  await db.query(
+    `insert into invoice_lines (salon_id, invoice_id, service_id, description, tax_code, unit_price_paise, taxable_paise, gst_bps)
+     values ($1, $2, $3, 'Haircut', '999721', 30000, 30000, 0)`, [id, invoice, service]);
+  await db.query("insert into payments (salon_id, invoice_id, mode, amount_paise) values ($1, $2, 'cash', 30000)", [id, invoice]);
+  await db.query(
+    `insert into credit_notes (salon_id, invoice_id, financial_year, sequence, number, amount_paise, reason, created_by)
+     values ($1, $2, '2026-27', 1, 'CN-1', 30000, 'Test', $3)`, [id, invoice, stylistStaffId]);
+  const message = await one(
+    "insert into messages (salon_id, client_id, direction, body, status) values ($1, $2, 'in', 'Hi', 'received') returning id", [id, client]);
+  await db.query("insert into ai_actions (salon_id, message_id, proposed_action) values ($1, $2, '{}')", [id, message]);
+  await db.query("insert into audit_log (salon_id, table_name, record_id, action) values ($1, 'clients', $2, 'create')", [id, client]);
+
+  return { id, owner, receptionist, stylist, stylistStaffId };
+}
+
+const count = (user: string, table: string) =>
+  as(db, user, async (tx) => (await tx.query(`select * from ${table}`)).rows.length);
+
+beforeAll(async () => {
+  db = await createDb();
+  a = await createSalon(1);
+  b = await createSalon(2);
+  tables = (await db.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'")).rows.map(
+    (row) => row.tablename,
+  );
+}, 60_000);
+
+describe("one salon can never see another salon's data", () => {
+  it("has privacy rules switched on for every table", async () => {
+    const open = await db.query(
+      "select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity",
+    );
+    expect(tables.length).toBe(21);
+    expect(open.rows).toEqual([]);
+  });
+
+  it("shows each person only their own salon's rows, in every table", async () => {
+    for (const table of tables) {
+      const key = table === "salons" ? "id" : "salon_id";
+      const all = await db.query<Record<string, string>>(`select ${key} from ${table}`);
+      expect(new Set(all.rows.map((r) => r[key])), `${table} needs rows in both salons`).toEqual(new Set([a.id, b.id]));
+
+      for (const [salon, other] of [[a, b], [b, a]]) {
+        for (const user of [salon.owner, salon.receptionist, salon.stylist]) {
+          const seen = await as(db, user, (tx) => tx.query<Record<string, string>>(`select ${key} from ${table}`));
+          expect(seen.rows.some((r) => r[key] === other.id), `${table} leaks`).toBe(false);
+          if (user === salon.owner) expect(seen.rows.length, `${table} hidden from its owner`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("gives visitors who are not logged in nothing at all", async () => {
+    for (const table of tables) {
+      await expect(as(db, null, (tx) => tx.query(`select * from ${table}`)), table).rejects.toThrow(/permission denied/);
+    }
+    await expect(as(db, null, (tx) => tx.query("select public.claim_staff_invite()"))).rejects.toThrow(/permission denied/);
+  });
+
+  it("gives a logged-in person without a salon nothing", async () => {
+    await signUp(db, uuid(90), "+919000090000");
+    for (const table of tables) expect(await count(uuid(90), table), table).toBe(0);
+  });
+
+  it("blocks changing or adding data in another salon", async () => {
+    const changed = await as(db, b.owner, (tx) => tx.query("update services set price_paise = 1 where salon_id = $1 returning id", [a.id]));
+    expect(changed.rows).toEqual([]);
+    await expect(
+      as(db, b.owner, (tx) =>
+        tx.query("insert into services (salon_id, name, duration_min, price_paise, sac, gst_bps) values ($1, 'X', 30, 1, '999721', 500)", [a.id]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      as(db, b.owner, (tx) => tx.query("select public.save_staff($1, 'X', '+919000099999', 'stylist', true, 0, '[]')", [a.stylistStaffId])),
+    ).rejects.toThrow(/not_found/);
+    await expect(
+      as(db, b.owner, (tx) =>
+        tx.query("insert into staff_hours (salon_id, staff_id, weekday, starts_at, ends_at) values ($1, $2, 3, '10:00', '11:00')", [b.id, a.stylistStaffId]),
+      ),
+    ).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe("roles inside one salon", () => {
+  it("lets only the owner change prices, staff and salon details", async () => {
+    for (const user of [a.receptionist, a.stylist]) {
+      const changed = await as(db, user, (tx) => tx.query("update services set price_paise = 1 returning id"));
+      expect(changed.rows).toEqual([]);
+      await expect(
+        as(db, user, (tx) => tx.query("select public.save_staff(null, 'X', '+919000099998', 'owner', true, 0, '[]')")),
+      ).rejects.toThrow(/not_allowed/);
+      await expect(
+        as(db, user, (tx) =>
+          tx.query("select public.save_salon('X', 'X', 'X', '27', 'none', null, true, 'INV', '10:00', '20:00', '{}')"),
+        ),
+      ).rejects.toThrow(/not_allowed/);
+    }
+  });
+
+  it("shows a stylist only themselves, their clients and no bills", async () => {
+    expect(await count(a.stylist, "staff")).toBe(1);
+    expect(await count(a.stylist, "staff_commissions")).toBe(1);
+    expect(await count(a.stylist, "clients")).toBe(1);
+    expect(await count(a.stylist, "appointments")).toBe(1);
+    expect(await count(a.stylist, "invoices")).toBe(0);
+    expect(await count(a.stylist, "payments")).toBe(0);
+  });
+
+  it("hides colleagues' commission and the audit log from the receptionist", async () => {
+    expect(await count(a.receptionist, "staff")).toBe(3);
+    const seen = await as(db, a.receptionist, (tx) => tx.query<{ staff_id: string }>("select staff_id from staff_commissions"));
+    expect(seen.rows.map((r) => r.staff_id)).not.toContain(a.stylistStaffId);
+    expect(await count(a.receptionist, "audit_log")).toBe(0);
+  });
+
+  it("cuts off access when a staff member is deactivated", async () => {
+    const setActive = (active: boolean) =>
+      as(db, b.owner, (tx) => tx.query("update staff set active = $1 where id = $2", [active, b.stylistStaffId]));
+    await setActive(false);
+    expect(await count(b.stylist, "services")).toBe(0);
+    await setActive(true);
+    expect(await count(b.stylist, "services")).toBe(1);
+  });
+
+  it("stops owners from locking themselves out or linking logins by hand", async () => {
+    await expect(
+      as(db, a.owner, (tx) => tx.query("update staff set role = 'stylist' where role = 'owner'")),
+    ).rejects.toThrow(/cannot_change_self/);
+    await expect(
+      as(db, a.owner, (tx) => tx.query("update staff set user_id = $1 where id = $2", [b.owner, a.stylistStaffId])),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("unlinks the old login when a staff mobile number changes", async () => {
+    await as(db, b.owner, (tx) => tx.query("update staff set mobile = '+919000088888' where id = $1", [b.stylistStaffId]));
+    expect(await count(b.stylist, "services")).toBe(0);
+  });
+});
+
+describe("business rules held by the database", () => {
+  it("makes double-booking impossible, including buffer time, until the first booking is cancelled", async () => {
+    const book = (start: string, end: string) =>
+      db.query(
+        `insert into appointment_items (salon_id, appointment_id, service_id, staff_id, starts_at, ends_at, busy_until, price_paise)
+         select salon_id, appointment_id, service_id, staff_id, $1, $2, $2, 1 from appointment_items where salon_id = $3 limit 1`,
+        [start, end, a.id],
+      );
+    await expect(book("2027-01-05 05:15Z", "2027-01-05 05:45Z")).rejects.toThrow(/no_double_booking/);
+    await expect(book("2027-01-05 05:35Z", "2027-01-05 06:00Z")).rejects.toThrow(/no_double_booking/);
+    await book("2027-01-05 05:40Z", "2027-01-05 06:00Z");
+
+    await db.query("update appointments set status = 'cancelled' where salon_id = $1", [a.id]);
+    const blocking = await db.query("select 1 from appointment_items where salon_id = $1 and blocks_calendar", [a.id]);
+    expect(blocking.rows).toEqual([]);
+  });
+
+  it("requires a matching GSTIN for GST salons and none for No GST salons", async () => {
+    const save = (mode: string, gstin: string | null) =>
+      as(db, a.owner, (tx) =>
+        tx.query("select public.save_salon('A', 'O', 'Addr', '27', $1, $2, true, 'INV', '10:00', '20:00', '{}')", [mode, gstin]),
+      );
+    await expect(save("gst", null)).rejects.toThrow(/check constraint/);
+    await expect(save("gst", "29ABCDE1234F1Z5")).rejects.toThrow(/check constraint/);
+    await expect(save("none", "27ABCDE1234F1Z5")).rejects.toThrow(/check constraint/);
+    await save("gst", "27ABCDE1234F1Z5");
+  });
+
+  it("allows one client per mobile number in a salon", async () => {
+    await expect(
+      db.query("insert into clients (salon_id, name, mobile) values ($1, 'Copy', '+919000000101')", [a.id]),
+    ).rejects.toThrow(/duplicate key/);
+  });
+});

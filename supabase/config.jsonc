@@ -1,0 +1,35 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Settings for the DEVELOPMENT project only. Never push this file to a project with real salons:
+  // the fixed test codes below would let anyone log in with those numbers.
+  "project_id": "salon-dev",
+  "db": {
+    "major_version": 17,
+    "migrations": { "enabled": true },
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+  "auth": {
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "email": { "enabled": false },
+    "sms": {
+      "enabled": true,
+      "enable_confirmations": true,
+      // Phone numbers (without +) that log in with a fixed code; no SMS is sent.
+      "test_otp": {
+        "919000000001": "123456",
+        "919000000002": "123456",
+        "919000000003": "123456",
+        "919000000004": "123456",
+        "919000000005": "123456"
+      },
+      // Placeholder: Supabase needs a provider switched on before phone login works at all.
+      "twilio": {
+        "enabled": true,
+        "account_sid": "dev-placeholder",
+        "message_service_sid": "dev-placeholder",
+        "auth_token": "dev-placeholder"
+      }
+    }
+  }
+}
