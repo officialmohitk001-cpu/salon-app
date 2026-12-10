@@ -3,7 +3,7 @@
 A web app for Indian salons (3-15 chairs): bookings, staff calendar, client records, GST bills and online booking.
 It works on phones and laptops.
 
-**Status: Phase 1 of 7 is built** (login and salon setup), and Phase 2 has started with the client list. There is no
+**Status: Phase 1 of 7 is built** (login and salon setup), and Phase 2 has started with clients. There is no
 calendar or billing yet.
 
 ## Read in this order

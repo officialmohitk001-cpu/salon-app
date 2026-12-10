@@ -29,3 +29,8 @@ One privacy rule was broken on purpose. The tests failed as they should, and the
 
 Added the client list, search, add and edit screens for the owner and receptionist, with an optional email and message consent.
 Online database updated with `20261210000005_clients.sql`. 58 rule tests and 12 browser tests pass.
+
+## Phase 2, step 2: import clients
+
+Added import from a CSV file, Google Contacts export or pasted list, with a preview and a reason for every row left out.
+Online database updated with `20261210000006_import_clients.sql`. 70 rule tests and 14 browser tests pass.

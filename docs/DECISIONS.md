@@ -17,3 +17,5 @@
 - 2026-12-10: One consent covers booking messages by email and WhatsApp, because email comes first and WhatsApp later. The database stamps its date and source.
 - 2026-12-10: Client search does not put names or numbers in the web address, so they stay out of server logs.
 - 2026-12-10: Clients cannot be deleted in the app yet. A DPDP deletion request needs a way to remove personal details while keeping bills; decide this in Phase 3.
+- 2026-12-10: Importing never replaces details a salon already has; it only fills empty ones. Imported clients are not marked as agreeing to messages.
+- 2026-12-10: An import is limited to 5,000 clients at a time. Excel files must be saved as CSV first, which avoids adding a library.

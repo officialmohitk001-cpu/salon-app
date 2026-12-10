@@ -3,7 +3,7 @@
 Approved by the founder on 10 December 2026. The app can be tried after each step.
 
 - [x] 1. **Clients:** list, search by name or last 4 digits of the mobile, add, edit, notes and tags. One profile per mobile.
-- [ ] 2. **Import:** CSV file or pasted list, with a preview. If a number already exists, only its empty details are filled in.
+- [x] 2. **Import:** CSV file or pasted list, with a preview. If a number already exists, only its empty details are filled in.
 - [ ] 3. **Breaks and leave** for staff.
 - [ ] 4. **Calendar:** day view with one column per staff member, week view for one person, a colour per status.
 - [ ] 5. **Booking:** client, services, staff (or any available), time. Only free times are offered.

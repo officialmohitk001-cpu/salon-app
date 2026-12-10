@@ -11,7 +11,10 @@ export default async function ClientsPage() {
     <>
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">{t.clients.title}</h1>
-        <Button asChild><Link href="/clients/new">{t.clients.add}</Link></Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline"><Link href="/clients/import">{t.import.button}</Link></Button>
+          <Button asChild><Link href="/clients/new">{t.clients.add}</Link></Button>
+        </div>
       </div>
       <ClientList initial={await findClients("")} limit={CLIENTS_SHOWN} />
     </>

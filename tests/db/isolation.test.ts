@@ -312,6 +312,43 @@ describe("saving clients", () => {
   });
 });
 
+describe("importing clients", () => {
+  const row = (mobile: string, more = {}) => ({
+    name: "Imported", mobile, email: null, gender: null, birthday: null, anniversary: null, notes: "", tags: [], ...more,
+  });
+  const run = (user: string, rows: object[]) =>
+    as(db, user, async (tx) =>
+      (await tx.query<{ r: { added: number; updated: number } }>("select public.import_clients($1) as r", [JSON.stringify(rows)])).rows[0].r);
+
+  it("adds new clients, fills only empty details of existing ones, and is safe to repeat", async () => {
+    await run(a.receptionist, [row("+919000000301", { name: "Original", notes: "Keep me" })]);
+    const rows = [
+      row("+919000000301", { name: "Changed", notes: "Replace", email: "new@example.com", tags: ["VIP"] }),
+      row("+919000000302", { birthday: "1990-05-12" }),
+    ];
+    expect(await run(a.receptionist, rows)).toEqual({ added: 1, updated: 1 });
+    expect(await run(a.receptionist, rows)).toEqual({ added: 0, updated: 0 });
+    const saved = await db.query(
+      "select name, notes, email, tags, message_consent from clients where salon_id = $1 and mobile = '+919000000301'", [a.id]);
+    expect(saved.rows).toEqual([
+      { name: "Original", notes: "Keep me", email: "new@example.com", tags: ["VIP"], message_consent: false },
+    ]);
+  });
+
+  it("keeps salons apart and refuses stylists", async () => {
+    const known = (user: string) =>
+      as(db, user, async (tx) =>
+        (await tx.query<{ m: string[] }>("select public.known_mobiles(array['+919000000302']) as m")).rows[0].m);
+    expect(await known(a.owner)).toEqual(["+919000000302"]);
+    expect(await known(b.owner)).toEqual([]);
+
+    expect(await run(b.owner, [row("+919000000302", { notes: "From B" })])).toEqual({ added: 1, updated: 0 });
+    const inA = await db.query("select notes from clients where salon_id = $1 and mobile = '+919000000302'", [a.id]);
+    expect(inA.rows).toEqual([{ notes: "" }]);
+    await expect(run(a.stylist, [row("+919000000303")])).rejects.toThrow(/row-level security/);
+  });
+});
+
 describe("business rules held by the database", () => {
   it("makes double-booking impossible, including buffer time, until the first booking is cancelled", async () => {
     const book = (start: string, end: string) =>

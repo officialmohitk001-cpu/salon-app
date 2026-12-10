@@ -23,6 +23,7 @@ This Next.js version differs from older ones. Its guides are in `node_modules/ne
 | `lib/auth.ts` | Who is logged in. `requireMe()`, `requireFrontDesk()` and `requireOwner()` protect every page and save |
 | `lib/validation.ts` | Rules for every form |
 | `lib/clients.ts`, `lib/mobile.ts` | Client search, mobile number formats |
+| `lib/import-clients.ts` | Reads CSV files and pasted lists |
 | `lib/money.ts` | Rupees to paise and back |
 | `lib/i18n/index.ts` | Every word on screen, ready for Hindi |
 | `lib/supabase/server.ts` | The database connection |
@@ -86,6 +87,7 @@ then checks it for leaks.
 | `save_salon` | Creates the caller's salon, or updates it if they own one |
 | `save_staff` | Saves a person, their commission and hours together |
 | `my_invites`, `accept_invite` | Shows and accepts invites for the caller's confirmed email |
+| `known_mobiles`, `import_clients` | Checks a list against existing clients, then adds new ones and fills empty details |
 
 Double-booking is blocked by the database rule `no_double_booking`, including clean-up time. Cancelled and no-show bookings
 free the slot.

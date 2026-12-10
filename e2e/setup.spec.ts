@@ -131,3 +131,35 @@ test("a new owner sets up a salon and sees only their own data", async ({ page }
   await expect(page.getByLabel(/Client agrees/)).toBeChecked();
   await expect(page.getByText(/Agreed on/)).toBeVisible();
 });
+
+test("owner imports clients from a pasted list and a file", async ({ page }) => {
+  const stamp = String(Date.now()).slice(-7);
+  await logIn(page, "new-owner@glow.test");
+  await page.goto("/clients/import");
+
+  await page.getByLabel("Choose a CSV file").setInputFiles({ name: "clients.xlsx", mimeType: "text/csv", buffer: Buffer.from("PK\u0003\u0004") });
+  await expect(page.getByText(/This is an Excel file/)).toBeVisible();
+
+  await page.getByLabel("Or paste your list here").fill(`Pasted A 701${stamp}\nPasted B 702${stamp}\nNo number`);
+  await page.getByRole("button", { name: "Check the list" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("New clients: 2");
+  await expect(page.getByText("Row 3: No Indian mobile number found")).toBeVisible();
+  await page.getByRole("button", { name: "Import this list" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Clients added: 2. Existing clients completed: 0.");
+
+  await page.getByRole("button", { name: "Import another list" }).click();
+  await page.getByLabel("Choose a CSV file").setInputFiles({
+    name: "clients.csv", mimeType: "text/csv",
+    buffer: Buffer.from(`Name,Mobile,Birthday\nRenamed,701${stamp},12/05/1990\nFrom file,703${stamp},\n`),
+  });
+  await page.getByRole("button", { name: "Check the list" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("Already your clients: 1");
+  await page.getByRole("button", { name: "Import this list" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Clients added: 1. Existing clients completed: 1.");
+
+  await page.getByRole("link", { name: "See all clients" }).click();
+  await page.getByLabel("Search by name or mobile").fill(`701${stamp}`);
+  await page.getByRole("link", { name: `Pasted A 701${stamp.slice(0, 2)} ${stamp.slice(2)}` }).click();
+  await expect(page.getByLabel("Birthday")).toHaveValue("1990-05-12");
+  await expect(page.getByLabel(/Client agrees/)).not.toBeChecked();
+});
