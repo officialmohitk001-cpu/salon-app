@@ -4,7 +4,7 @@
 | Item | Result | Status |
 |---|---|---|
 | Operating system | Windows 11 Home (10.0.26300) | OK |
-| Node.js | v24.22.1 (newest long-term-support line is v26) | Update recommended |
+| Node.js | v24.22.1 (supported until April 2028; v26 is newer) | OK, keeping v24 |
 | npm | 11.19.1 | OK |
 | Git | 2.56.0, name and email set | OK |
 | VS Code | Not used (all work in Claude Code desktop app) | Skipped by choice |
@@ -20,7 +20,6 @@
 - Fresh start on `dev` branch (13/12/2026)
 
 ## Next
-- Update Node.js to v26
 - Phase 2: database design and Version 1 plan
 
 ## Problems
