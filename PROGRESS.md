@@ -21,14 +21,14 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Computer check (13/12/2026)
 - Fresh start on `dev` branch (13/12/2026)
 - Version 1 plan approved (13/12/2026)
-- Step 0, setup (13/12/2026): Next.js 16, Tailwind 4, strict TypeScript, ESLint, Vitest. Blank home page. Scripts: `npm run check` (lint, type-check, unit tests, build), `npm run db:check`, `npm run test:privacy`. TEST database connected.
+- Step 0, setup (13/12/2026): Next.js 16, Tailwind 4, strict TypeScript, ESLint, Vitest. Blank home page. Scripts: `npm run check` (lint, type-check, unit tests, build), `npm run db:check`, `npm run test:privacy`. TEST database connected. Online on Vercel (dev preview: salon-app-git-dev-moku4.vercel.app).
 
 ## Next
-- Put the app online (Vercel) so the home page opens on the phone, which is Step 0's "done when"
 - Step 1: database tables, row-level security, privacy test
 
 ## Problems
-- None yet.
+- None open.
+- Fixed: first Vercel build failed ("No Output Directory named public") because the project was imported from empty `main`; added vercel.json with framework nextjs.
 
 ## Lessons
 - Windows PowerShell 5 adds an invisible marker (BOM) when saving UTF-8 files; write files with Node or `-Encoding ascii` instead.
