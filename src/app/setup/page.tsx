@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ActionForm, Field } from "@/components/action-form";
 import { requireUser } from "@/lib/salon";
+import { signOut } from "../login/actions";
 import { createSalon } from "./actions";
 
 export default async function SetupPage() {
@@ -25,6 +26,11 @@ export default async function SetupPage() {
           hint="10-digit mobile number."
         />
       </ActionForm>
+      <form action={signOut} className="mt-auto">
+        <button type="submit" className="h-12 w-full rounded-lg border border-zinc-300 font-medium">
+          Sign out
+        </button>
+      </form>
     </main>
   );
 }

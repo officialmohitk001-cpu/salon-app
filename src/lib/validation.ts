@@ -31,6 +31,36 @@ export function normalizeIndianPhone(input: string): Result<string | null> {
   return match ? ok(`+91${match[1]}`) : fail("Please enter a 10-digit Indian mobile number.");
 }
 
+// "+919876543210" -> "+91 98765 43210"
+export function formatPhone(phone: string): string {
+  const match = phone.match(/^\+91(\d{5})(\d{5})$/);
+  return match ? `+91 ${match[1]} ${match[2]}` : phone;
+}
+
+export function parseCustomer(input: { name: string; phone: string; note: string }) {
+  const customerName = name(input.name, "customer's name");
+  if (!customerName.ok) return customerName;
+  const phone = normalizeIndianPhone(input.phone);
+  if (!phone.ok) return phone;
+  if (input.note.length > 500) return fail("The note is too long (500 letters at most).");
+  return ok({ name: customerName.value, phone: phone.value, note: input.note || null });
+}
+
+export type CustomerSearch = { kind: "phone"; digits: string } | { kind: "name"; text: string } | null;
+
+// Digits (spaces, dashes and + allowed) search the phone number; anything else searches the name.
+export function parseSearch(input: string): CustomerSearch {
+  const text = input.trim().slice(0, 100);
+  if (!text) return null;
+  const digits = text.replace(/[\s\-+()]/g, "");
+  return /^\d+$/.test(digits) ? { kind: "phone", digits } : { kind: "name", text };
+}
+
+// Makes typed text safe inside a database "contains" search (% and _ are wildcards there).
+export function containsPattern(text: string): string {
+  return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
 export function parseSalonSetup(input: { salonName: string; branchName: string; branchPhone: string }) {
   const salonName = name(input.salonName, "salon name");
   if (!salonName.ok) return salonName;

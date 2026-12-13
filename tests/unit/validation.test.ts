@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
+  containsPattern,
+  formatPhone,
+  parseCustomer,
+  parseSearch,
   formatRupees,
   normalizeIndianPhone,
   parseCredentials,
@@ -75,5 +79,39 @@ describe("service", () => {
   });
   test.each(["4", "601", "30.5", "", "abc"])("rejects length %s", (lengthMinutes) => {
     expect(parseService({ name: "Haircut", lengthMinutes, price: "" }).ok).toBe(false);
+  });
+});
+
+describe("customer", () => {
+  test("name required, phone and note optional", () => {
+    expect(parseCustomer({ name: "Priya", phone: "98765 43210", note: "" })).toEqual({
+      ok: true,
+      value: { name: "Priya", phone: "+919876543210", note: null },
+    });
+    expect(parseCustomer({ name: "", phone: "", note: "" }).ok).toBe(false);
+    expect(parseCustomer({ name: "Priya", phone: "123", note: "" }).ok).toBe(false);
+    expect(parseCustomer({ name: "Priya", phone: "", note: "x".repeat(501) }).ok).toBe(false);
+  });
+
+  test("formats phone for display", () => {
+    expect(formatPhone("+919876543210")).toBe("+91 98765 43210");
+  });
+});
+
+describe("search", () => {
+  test.each([
+    ["", null],
+    ["   ", null],
+    ["pri", { kind: "name", text: "pri" }],
+    ["Priya Sharma", { kind: "name", text: "Priya Sharma" }],
+    ["4321", { kind: "phone", digits: "4321" }],
+    ["+91 98765-43210", { kind: "phone", digits: "919876543210" }],
+    ["room 12", { kind: "name", text: "room 12" }],
+  ])("%j", (input, expected) => {
+    expect(parseSearch(input)).toEqual(expected);
+  });
+
+  test("escapes wildcards", () => {
+    expect(containsPattern("50%_off\\")).toBe("%50\\%\\_off\\\\%");
   });
 });
