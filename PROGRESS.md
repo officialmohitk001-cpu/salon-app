@@ -1,4 +1,4 @@
-﻿# PROGRESS
+# PROGRESS
 
 ## Computer check (13/12/2026)
 | Item | Result | Status |
