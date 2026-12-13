@@ -23,7 +23,7 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Version 1 plan approved (13/12/2026)
 - Step 0, setup (13/12/2026): Next.js 16, Tailwind 4, strict TypeScript, ESLint, Vitest. Blank home page. Scripts: `npm run check` (lint, type-check, unit tests, build), `npm run db:check`, `npm run test:privacy`. TEST database connected. Online on Vercel (dev preview: salon-app-git-dev-moku4.vercel.app).
 
-- Step 1, data and privacy (13/12/2026): migrations `0001_tables.sql` (7 tables) and `0002_privacy.sql` (row-level security, booking history) applied to TEST. Privacy test: 31 checks pass (salon A cannot read or change salon B; visitors see nothing; history keeps old times). Commands: `npm run db:push` (applies migrations to TEST, then runs the privacy test), `npm run test:privacy`. `npm run check` now includes the privacy test.
+- Step 1, data and privacy (13/12/2026): migrations `0001_tables.sql` (7 tables) and `0002_privacy.sql` (row-level security, booking history) applied to TEST, plus `0003_booking_creator.sql` (security-review fix: database sets who created a booking and when; can't be faked). Privacy test: 32 checks pass (salon A cannot read or change salon B; visitors see nothing; history keeps old times). Commands: `npm run db:push` (applies migrations to TEST, then runs the privacy test), `npm run test:privacy`. `npm run check` now includes the privacy test.
 
 ## Next
 - Step 2 plan: Google sign-in and salon setup

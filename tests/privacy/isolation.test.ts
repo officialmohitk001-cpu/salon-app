@@ -179,6 +179,34 @@ describe("salon A cannot change salon B", () => {
   });
 });
 
+describe("booking creator", () => {
+  test("creator and creation time are set by the database and cannot be faked", async () => {
+    const booking = await must(
+      A.client
+        .from("bookings")
+        .insert({
+          account_id: A.accountId,
+          branch_id: A.branchId,
+          customer_id: A.customerId,
+          service_id: A.serviceId,
+          starts_at: "2030-01-04T05:00:00Z",
+          ends_at: "2030-01-04T05:30:00Z",
+          created_by: B.userId,
+          created_at: "2000-01-01T00:00:00Z",
+        })
+        .select()
+        .single(),
+    );
+    expect(booking.created_by).toBe(A.userId);
+    expect(new Date(booking.created_at).getFullYear()).toBeGreaterThan(2000);
+
+    await A.client.from("bookings").update({ created_by: B.userId, created_at: "2000-01-01T00:00:00Z" }).eq("id", booking.id);
+    const after = await must(admin.from("bookings").select("created_by, created_at").eq("id", booking.id).single());
+    expect(after.created_by).toBe(A.userId);
+    expect(after.created_at).toBe(booking.created_at);
+  });
+});
+
 describe("booking history", () => {
   test("moving a booking keeps the old time", async () => {
     await must(
