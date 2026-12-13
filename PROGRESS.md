@@ -12,7 +12,7 @@
 ## Project folder state (13/12/2026)
 - Fresh start on new branch `dev` (from `main`), old planning docs removed (still in git history).
 - Branch `feat/phase-1` holds an older, larger build (Drizzle, GST, billing, staff). Outside Version 1. Kept as backup, not used.
-- Branch `main` holds old planning documents only. No `dev` branch yet.
+- Branch `main` holds old planning documents only.
 - GitHub repo already exists: `salon-app`.
 
 ## Done
