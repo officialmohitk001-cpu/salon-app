@@ -1,5 +1,7 @@
 # PROGRESS
 
+Purpose: college project submission (not a commercial product), so free plans are enough.
+
 ## Computer check (13/12/2026)
 | Item | Result | Status |
 |---|---|---|
@@ -9,21 +11,24 @@
 | Git | 2.56.0, name and email set | OK |
 | VS Code | Not used (all work in Claude Code desktop app) | Skipped by choice |
 
-## Project folder state (13/12/2026)
-- Fresh start on new branch `dev` (from `main`), old planning docs removed (still in git history).
-- Branch `feat/phase-1` holds an older, larger build (Drizzle, GST, billing, staff). Outside Version 1. Kept as backup, not used.
-- Branch `main` holds old planning documents only.
-- GitHub repo already exists: `salon-app`.
+## Project state
+- Work on branch `dev` (uses TEST database), pushed to GitHub. `main` is LIVE.
+- Branch `feat/phase-1` holds an older, larger build (Drizzle, GST, billing, staff). Kept as backup, not used.
+- GitHub repo: `salon-app`. TEST database: Supabase project `salon-test` (Mumbai, Free plan).
+- Plan: see PLAN.md (approved 13/12/2026; overlaps warn, don't block).
 
 ## Done
 - Computer check (13/12/2026)
 - Fresh start on `dev` branch (13/12/2026)
+- Version 1 plan approved (13/12/2026)
+- Step 0, setup (13/12/2026): Next.js 16, Tailwind 4, strict TypeScript, ESLint, Vitest. Blank home page. Scripts: `npm run check` (lint, type-check, unit tests, build), `npm run db:check`, `npm run test:privacy`. TEST database connected.
 
 ## Next
-- Phase 2: database design and Version 1 plan
+- Put the app online (Vercel) so the home page opens on the phone, which is Step 0's "done when"
+- Step 1: database tables, row-level security, privacy test
 
 ## Problems
 - None yet.
 
 ## Lessons
-- None yet.
+- Windows PowerShell 5 adds an invisible marker (BOM) when saving UTF-8 files; write files with Node or `-Encoding ascii` instead.
