@@ -207,6 +207,34 @@ describe("booking creator", () => {
   });
 });
 
+test("deleting a login keeps its bookings and clears the creator", async () => {
+  const email = `privacy-c-${randomUUID()}@example.test`;
+  const password = randomUUID();
+  const { user } = await must(admin.auth.admin.createUser({ email, password, email_confirm: true }));
+  await must(admin.from("account_members").insert({ account_id: A.accountId, user_id: user!.id }));
+  const client = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
+  await must(client.auth.signInWithPassword({ email, password }));
+  const booking = await must(
+    client
+      .from("bookings")
+      .insert({
+        account_id: A.accountId,
+        branch_id: A.branchId,
+        customer_id: A.customerId,
+        service_id: A.serviceId,
+        starts_at: "2030-01-05T05:00:00Z",
+        ends_at: "2030-01-05T05:30:00Z",
+      })
+      .select()
+      .single(),
+  );
+  expect(booking.created_by).toBe(user!.id);
+
+  await must(admin.auth.admin.deleteUser(user!.id));
+  const after = await must(admin.from("bookings").select("created_by").eq("id", booking.id).single());
+  expect(after.created_by).toBeNull();
+});
+
 describe("booking history", () => {
   test("moving a booking keeps the old time", async () => {
     await must(
