@@ -235,6 +235,43 @@ test("deleting a login keeps its bookings and clears the creator", async () => {
   expect(after.created_by).toBeNull();
 });
 
+describe("create salon", () => {
+  test("a new owner creates one salon, sees only it, and cannot create a second", async () => {
+    const email = `privacy-new-${randomUUID()}@example.test`;
+    const password = randomUUID();
+    const { user } = await must(admin.auth.admin.createUser({ email, password, email_confirm: true }));
+    const client = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
+    await must(client.auth.signInWithPassword({ email, password }));
+    try {
+      const accountId = await must(
+        client.rpc("create_salon", { salon_name: " New Salon ", branch_name: "Main", branch_phone: "+919812345678" }),
+      );
+      const accounts = await must(client.from("accounts").select("id, name"));
+      expect(accounts).toEqual([{ id: accountId, name: "New Salon" }]);
+      expect(await must(client.from("branches").select("name"))).toEqual([{ name: "Main" }]);
+      expect(await must(A.client.from("accounts").select("id").eq("id", accountId))).toEqual([]);
+
+      const second = await client.rpc("create_salon", { salon_name: "Second", branch_name: "Main" });
+      expect(second.error).not.toBeNull();
+      expect(await must(client.from("accounts").select("id"))).toHaveLength(1);
+
+      await admin.from("accounts").delete().eq("id", accountId);
+    } finally {
+      await admin.auth.admin.deleteUser(user!.id);
+    }
+  });
+
+  test("visitors cannot create a salon", async () => {
+    const { error } = await visitor.rpc("create_salon", { salon_name: "Visitor", branch_name: "Main" });
+    expect(error).not.toBeNull();
+  });
+
+  test("an existing owner cannot create another salon", async () => {
+    const { error } = await A.client.rpc("create_salon", { salon_name: "Extra", branch_name: "Main" });
+    expect(error).not.toBeNull();
+  });
+});
+
 describe("booking history", () => {
   test("moving a booking keeps the old time", async () => {
     await must(

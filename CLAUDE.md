@@ -16,7 +16,7 @@
 ## 3. Tech stack
 - Next.js + TypeScript: the app
 - Tailwind: design
-- Supabase (India region): database and sign-in (Google sign-in in Version 1)
+- Supabase (India region): database and sign-in (email and password sign-in in Version 1; Google sign-in later if needed)
 - Vercel: hosting
 - Installable web app (PWA), mobile-first
 - WhatsApp: free click-to-chat links, no paid API

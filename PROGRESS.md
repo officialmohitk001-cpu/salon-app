@@ -24,9 +24,15 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Step 0, setup (13/12/2026): Next.js 16, Tailwind 4, strict TypeScript, ESLint, Vitest. Blank home page. Scripts: `npm run check` (lint, type-check, unit tests, build), `npm run db:check`, `npm run test:privacy`. TEST database connected. Online on Vercel (dev preview: salon-app-git-dev-moku4.vercel.app).
 
 - Step 1, data and privacy (13/12/2026): migrations `0001_tables.sql` (7 tables) and `0002_privacy.sql` (row-level security, booking history) applied to TEST, plus `0003_booking_creator.sql` (security-review fix: database sets who created a booking and when; can't be faked) and `0004_booking_creator_cleanup.sql` (second review fix: deleting a login still works). Privacy test: 33 checks pass (salon A cannot read or change salon B; visitors see nothing; history keeps old times). Commands: `npm run db:push` (applies migrations to TEST, then runs the privacy test), `npm run test:privacy`. `npm run check` now includes the privacy test.
+- Step 2, sign-in and salon setup (13/12/2026): email and password sign-up/sign-in/sign-out, salon setup (name, branch, phone), services (add, edit, turn off/on), home page. Migration `0005_create_salon.sql` (safe create-my-salon action, one salon per owner). Unit tests: 29. Privacy checks: 36. Tested every screen in the browser (errors keep typed values).
 
 ## Next
-- Step 2 plan: Google sign-in and salon setup
+- Check Step 2 online on the phone
+- Step 3 plan: customers (add, search by name or phone)
+
+## Settings changed by clicking (not in migrations)
+- TEST Supabase: Authentication > Email > "Confirm email" is OFF (13/12/2026).
+- Vercel: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set for Preview only (13/12/2026). Secret key and database address are never put on Vercel.
 
 ## Problems
 - None open.
@@ -36,4 +42,5 @@ Purpose: college project submission (not a commercial product), so free plans ar
 ## Lessons
 - Windows PowerShell 5 adds an invisible marker (BOM) when saving UTF-8 files; write files with Node or `-Encoding ascii` instead.
 - `db:push` encodes symbols (@ / #) in the database password itself; no need to edit the address.
+- React form actions wipe what was typed after an error; ActionForm submits with onSubmit instead so typed values stay.
 - Every new table needs: row-level security, `revoke ... from anon, authenticated`, explicit grants, and an entry in the privacy test's TABLES list (it is hard-coded, so a missed table goes untested).

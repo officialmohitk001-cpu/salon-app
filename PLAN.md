@@ -39,7 +39,7 @@ Other details:
 |---|---|---|
 | 0. Setup | Open a blank home page on your phone from a web link | Lint, type-check, build pass; database-connection script says OK; page opens on phone |
 | 1. Data and privacy | Nothing visible yet; the database is ready and locked | Privacy test: salon A cannot read or change salon B's data |
-| 2. Sign-in and salon setup | Sign in with Google; enter salon name, branch and services | Second test account sees only its own salon |
+| 2. Sign-in and salon setup | Create an account and sign in with email and password; enter salon name, branch and services | Second test account sees only its own salon |
 | 3. Customers | Add a customer; search by name or phone | Unit tests for phone cleanup; find a saved customer in seconds |
 | 4. New booking | Pick customer (or add new inline), service, date, time, length, note; see a warning on clashes | Overlap unit tests; time yourself: under 30 seconds |
 | 5. Today and upcoming | See bookings by day, in time order | Tests for day grouping in Indian time, including around midnight |
@@ -56,13 +56,12 @@ Other details:
 | Supabase TEST | Database while building (Mumbai region) | Free | Free |
 | Supabase LIVE | Real salon data | Free while only you use it | Pro, $25/month (about ₹2,200). Free projects pause after 1 week idle and have no backups |
 | Vercel | Puts the app online | Free (Hobby) | Pro, $20/month (about ₹1,700). Hobby is for non-commercial use |
-| Google Cloud | Needed for "Sign in with Google" | Free | Free |
 | Domain name (optional) | e.g. yoursalonapp.in | Not needed | About ₹800–1,000/year |
 
 ## 4. Risks and suggested changes
 1. **Overlap: warn, don't block.** Salons sometimes run two customers at once. I suggest a warning with "Book anyway".
 2. **Under 30 seconds** needs "add new customer" inside the booking screen, not a separate trip. Included in step 4.
-3. **Google-only sign-in** is fine for Version 1 and costs nothing. Phone OTP would cost per SMS; add it later only if owners ask.
+3. **Email and password sign-in** (changed from Google on 13/12/2026, simpler for a college project). "Confirm email" is off on TEST because Supabase's free email sender allows only a few emails an hour. No "forgot password" yet for the same reason.
 4. **LIVE must not stay on free plans** once a real salon depends on it: free projects pause, and there are no backups.
 5. **Legal.** The salon collects its customers' data and you store it. You need a privacy notice and terms. Get legal advice under the DPDP Act before selling.
 6. **The old build's extras** (GST, billing, staff) stay parked until you ask, as CLAUDE.md says.

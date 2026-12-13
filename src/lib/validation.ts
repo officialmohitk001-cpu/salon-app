@@ -1,0 +1,67 @@
+// Checks for form input. Run on the server before anything reaches the database.
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+const fail = (error: string): Result<never> => ({ ok: false, error });
+
+export function field(form: FormData, key: string): string {
+  const value = form.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function name(value: string, label: string): Result<string> {
+  if (!value) return fail(`Please enter the ${label}.`);
+  if (value.length > 100) return fail(`The ${label} is too long (100 letters at most).`);
+  return ok(value);
+}
+
+export function parseCredentials(email: string, password: string): Result<{ email: string; password: string }> {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail("Please enter a valid email.");
+  if (password.length < 8) return fail("Password must be at least 8 characters.");
+  if (password.length > 72) return fail("Password is too long (72 characters at most).");
+  return ok({ email: email.toLowerCase(), password });
+}
+
+// shortcut: Indian mobile numbers only (start with 6-9); add landlines if a salon needs them.
+export function normalizeIndianPhone(input: string): Result<string | null> {
+  const digits = input.replace(/[\s\-()]/g, "");
+  if (!digits) return ok(null);
+  const match = digits.match(/^(?:\+91|91|0)?([6-9]\d{9})$/);
+  return match ? ok(`+91${match[1]}`) : fail("Please enter a 10-digit Indian mobile number.");
+}
+
+export function parseSalonSetup(input: { salonName: string; branchName: string; branchPhone: string }) {
+  const salonName = name(input.salonName, "salon name");
+  if (!salonName.ok) return salonName;
+  const branchName = name(input.branchName, "branch name");
+  if (!branchName.ok) return branchName;
+  const branchPhone = normalizeIndianPhone(input.branchPhone);
+  if (!branchPhone.ok) return branchPhone;
+  return ok({ salonName: salonName.value, branchName: branchName.value, branchPhone: branchPhone.value });
+}
+
+// "250" or "250.50" rupees -> paise. Empty means no price.
+export function rupeesToPaise(input: string): Result<number | null> {
+  const value = input.replace(/[₹,\s]/g, "");
+  if (!value) return ok(null);
+  const match = value.match(/^(\d{1,6})(?:\.(\d{1,2}))?$/);
+  if (!match) return fail("Please enter a price like 250 or 250.50.");
+  return ok(Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0")));
+}
+
+export function formatRupees(paise: number): string {
+  return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
+}
+
+export function parseService(input: { name: string; lengthMinutes: string; price: string }) {
+  const serviceName = name(input.name, "service name");
+  if (!serviceName.ok) return serviceName;
+  const length = Number(input.lengthMinutes);
+  if (!/^\d+$/.test(input.lengthMinutes) || length < 5 || length > 600) {
+    return fail("Length must be a whole number of minutes, from 5 to 600.");
+  }
+  const price = rupeesToPaise(input.price);
+  if (!price.ok) return price;
+  return ok({ name: serviceName.value, lengthMinutes: length, pricePaise: price.value });
+}
