@@ -36,11 +36,11 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Fixed the 3 gaps noted in Part B (customer records before confirmation, spam cap per salon, expired requests).
 - Step 7, WhatsApp (14/12/2026): green "Send on WhatsApp" button after making a booking and on each active booking's page. Opens wa.me with "Hi Priya, your Haircut at Glow Salon is confirmed for Mon 14/12/2026 at 10:30 AM. See you soon!"; the owner presses send. No mobile saved: link to the customer instead. No database change, no library. Unit tests: 83. Phone check passed (14/12/2026).
 - Step 8, consent and deletion (14/12/2026): required consent tick when the salon adds a customer (Customers and inline in New booking), saved with date and reason; older customers show "No consent recorded" with a tick to add it; "Consent given DD/MM/YYYY" on each card. "Erase personal details" with a confirm step wipes name, mobile, email and note; bookings stay as "Erased customer", hidden from search and WhatsApp. Migration `0012_erase_customer.sql`: once erased, details can't be written back. Cancel and erase share one confirm button. Privacy checks: 69 (erase, can't un-erase, other salon can't erase). Browser test including the server refusing a missing consent tick. Phone check passed (14/12/2026).
-- Step 9, install on phone (14/12/2026): app description file (`src/app/manifest.ts`: name, full screen, opens at bookings, 192/512 icons), iPhone settings and theme colour; scissors icon reused from the old build (`feat/phase-1`). Description and icons load even when signed out. No database change, no library. Unit tests: 84.
+- Step 9, install on phone (14/12/2026): app description file (`src/app/manifest.ts`: name, full screen, opens at bookings, 192/512 icons), iPhone settings and theme colour; scissors icon reused from the old build (`feat/phase-1`). Description and icons load even when signed out. No database change, no library. Unit tests: 84. Phone check passed (14/12/2026).
+- **Version 1 complete on TEST (14/12/2026):** all 10 CLAUDE.md steps plus online booking, each checked on the phone.
 
 ## Next
-- Check Step 9 on the phone (add to home screen, open from icon)
-- After that: Version 1 is complete on TEST. Going live needs your permission and the order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
+- Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
 
 ## Settings changed by clicking (not in migrations)
