@@ -70,22 +70,13 @@ export function clashes(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boo
   return aStart < bEnd && bStart < aEnd;
 }
 
-export type BookingInput = {
-  customerId: string | null;
-  newCustomerName: string;
-  serviceId: string;
-  date: string;
-  time: string;
-  lengthMinutes: number;
-  note: string | null;
-};
+export type When = { date: string; time: string; lengthMinutes: number; note: string | null };
 
-export function parseBooking(
-  input: Record<"customerId" | "newCustomerName" | "serviceId" | "date" | "time" | "lengthMinutes" | "note", string>,
+// Date, time, length and note: shared by new bookings and moved bookings.
+export function parseWhen(
+  input: Record<"date" | "time" | "lengthMinutes" | "note", string>,
   today = istDate(),
-): Result<BookingInput> {
-  if (!input.customerId && !input.newCustomerName) return { ok: false, error: "Please pick a customer or add a new one." };
-  if (!input.serviceId) return { ok: false, error: "Please pick a service." };
+): Result<When> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(toUtc(input.date, "00:00").getTime())) {
     return { ok: false, error: "Please pick a date." };
   }
@@ -97,16 +88,53 @@ export function parseBooking(
     return { ok: false, error: "Length must be a whole number of minutes, from 5 to 600." };
   }
   if (input.note.length > 500) return { ok: false, error: "The note is too long (500 letters at most)." };
+  return { ok: true, value: { date: input.date, time: input.time, lengthMinutes: length, note: input.note || null } };
+}
+
+export type BookingInput = When & { customerId: string | null; newCustomerName: string; serviceId: string };
+
+export function parseBooking(
+  input: Record<"customerId" | "newCustomerName" | "serviceId" | "date" | "time" | "lengthMinutes" | "note", string>,
+  today = istDate(),
+): Result<BookingInput> {
+  if (!input.customerId && !input.newCustomerName) return { ok: false, error: "Please pick a customer or add a new one." };
+  if (!input.serviceId) return { ok: false, error: "Please pick a service." };
+  const when = parseWhen(input, today);
+  if (!when.ok) return when;
   return {
     ok: true,
     value: {
       customerId: input.customerId || null,
       newCustomerName: input.newCustomerName,
       serviceId: input.serviceId,
-      date: input.date,
-      time: input.time,
-      lengthMinutes: length,
-      note: input.note || null,
+      ...when.value,
     },
   };
+}
+
+export type HistoryRow = {
+  changed_at: string;
+  old_starts_at: string | null;
+  new_starts_at: string | null;
+  old_ends_at: string | null;
+  new_ends_at: string | null;
+  old_status: string | null;
+  new_status: string | null;
+};
+
+const at = (utc: string) => `${showDate(utc)}, ${showTime(utc)}`;
+
+// One history entry in plain words, e.g. "Moved from 10:30 AM to 11:00 AM on 14/12/2026".
+export function historyText(h: HistoryRow): string {
+  if (!h.old_status) return `Booked for ${at(h.new_starts_at!)}`;
+  if (h.new_status !== h.old_status) return h.new_status === "cancelled" ? "Cancelled" : `Marked ${h.new_status}`;
+  if (h.old_starts_at !== h.new_starts_at) {
+    const from = h.old_starts_at!;
+    const to = h.new_starts_at!;
+    return showDate(from) === showDate(to)
+      ? `Moved from ${showTime(from)} to ${showTime(to)} on ${showDate(to)}`
+      : `Moved from ${at(from)} to ${at(to)}`;
+  }
+  const minutes = (new Date(h.new_ends_at!).getTime() - new Date(h.new_starts_at!).getTime()) / 60_000;
+  return `Length changed to ${minutes} minutes`;
 }

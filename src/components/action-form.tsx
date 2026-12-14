@@ -35,7 +35,7 @@ export function ActionForm({
       // Sent this way (not the action prop) so React doesn't wipe what was typed when there's an error.
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
+        const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
         startTransition(() => formAction(data));
       }}
     >
@@ -44,6 +44,14 @@ export function ActionForm({
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">
           {state.error}
         </p>
+      )}
+      {state?.warning && !pending && (
+        <div role="alert" className="flex flex-col gap-3 rounded-lg bg-amber-50 p-3 text-amber-900">
+          <p>{state.warning}</p>
+          <button type="submit" name="confirm" value="yes" className="h-12 rounded-lg border border-amber-900 font-medium">
+            Save anyway
+          </button>
+        </div>
       )}
       {state?.message && !pending && (
         <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">

@@ -2,12 +2,11 @@
 
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/action-form";
-import { clashes, parseBooking, showTime, toUtc } from "@/lib/booking";
+import { parseBooking, toUtc } from "@/lib/booking";
+import { clashWarning } from "@/lib/clash";
 import { searchCustomers } from "@/lib/customers";
 import { requireSalon } from "@/lib/salon";
 import { field, parseCustomer } from "@/lib/validation";
-
-const MAX_LENGTH_MS = 600 * 60_000;
 
 export async function findCustomers(typed: string) {
   const { supabase } = await requireSalon();
@@ -50,27 +49,9 @@ export async function createBooking(_: FormState, form: FormData): Promise<FormS
   const end = new Date(start.getTime() + input.lengthMinutes * 60_000);
 
   if (field(form, "confirm") !== "yes") {
-    // Look back by the longest possible booking so the starts_at index is used; then apply the clash rule.
-    const { data: nearby, error } = await supabase
-      .from("bookings")
-      .select("starts_at, ends_at, customers(name)")
-      .eq("branch_id", branch.id)
-      .eq("status", "booked")
-      .lt("starts_at", end.toISOString())
-      .gt("starts_at", new Date(start.getTime() - MAX_LENGTH_MS).toISOString())
-      .order("starts_at");
-    if (error) {
-      console.error("clash check failed", error.code);
-      return { error: "Could not check for clashes. Please try again." };
-    }
-    const clashing = nearby.filter((b) => clashes(start, end, new Date(b.starts_at), new Date(b.ends_at)));
-    if (clashing.length) {
-      const list = clashing
-        .slice(0, 3)
-        .map((b) => `${(b.customers as unknown as { name: string } | null)?.name ?? "a customer"}, ${showTime(b.starts_at)}–${showTime(b.ends_at)}`)
-        .join("; ");
-      return { warning: `This clashes with ${list}.` };
-    }
+    const check = await clashWarning(supabase, branch.id, start, end);
+    if ("error" in check) return check;
+    if (check.warning) return { warning: check.warning };
   }
 
   let customerId = input.customerId;

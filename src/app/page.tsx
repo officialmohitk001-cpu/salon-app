@@ -56,14 +56,16 @@ export default async function Home() {
           <h2 className="text-lg font-semibold">{dayLabel(day.date, today, tomorrow)}</h2>
           <ul className="flex flex-col gap-2">
             {day.items.map((b) => (
-              <li key={b.id} className="rounded-xl border border-zinc-200 p-3">
-                <p className="font-medium">
-                  {showTime(b.starts_at)}–{showTime(b.ends_at)}
-                </p>
-                <p>
-                  {b.customers?.name ?? "Customer"} · {b.services?.name ?? "Service"}
-                </p>
-                {b.note && <p className="text-sm text-zinc-600">{b.note}</p>}
+              <li key={b.id}>
+                <Link href={`/bookings/${b.id}`} className="block rounded-xl border border-zinc-200 p-3">
+                  <p className="font-medium">
+                    {showTime(b.starts_at)}–{showTime(b.ends_at)}
+                  </p>
+                  <p>
+                    {b.customers?.name ?? "Customer"} · {b.services?.name ?? "Service"}
+                  </p>
+                  {b.note && <p className="text-sm text-zinc-600">{b.note}</p>}
+                </Link>
               </li>
             ))}
           </ul>

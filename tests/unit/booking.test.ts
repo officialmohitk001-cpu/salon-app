@@ -4,6 +4,8 @@ import {
   clashes,
   dayLabel,
   groupByDay,
+  historyText,
+  parseWhen,
   istDay,
   formatDate,
   formatTime,
@@ -117,4 +119,44 @@ describe("days", () => {
     ]);
     expect(groupByDay([])).toEqual([]);
   });
+});
+describe("history wording", () => {
+  const base = {
+    changed_at: "2026-12-14T09:00:00Z",
+    old_starts_at: "2026-12-14T05:00:00+00:00", // 10:30 AM
+    new_starts_at: "2026-12-14T05:00:00+00:00",
+    old_ends_at: "2026-12-14T05:30:00+00:00",
+    new_ends_at: "2026-12-14T05:30:00+00:00",
+    old_status: "booked",
+    new_status: "booked",
+  };
+  test("created", () => {
+    expect(historyText({ ...base, old_starts_at: null, old_ends_at: null, old_status: null })).toBe(
+      "Booked for 14/12/2026, 10:30 AM",
+    );
+  });
+  test("moved on the same day", () => {
+    expect(historyText({ ...base, new_starts_at: "2026-12-14T05:30:00+00:00", new_ends_at: "2026-12-14T06:00:00+00:00" })).toBe(
+      "Moved from 10:30 AM to 11:00 AM on 14/12/2026",
+    );
+  });
+  test("moved to another day", () => {
+    expect(historyText({ ...base, new_starts_at: "2026-12-15T05:30:00+00:00", new_ends_at: "2026-12-15T06:00:00+00:00" })).toBe(
+      "Moved from 14/12/2026, 10:30 AM to 15/12/2026, 11:00 AM",
+    );
+  });
+  test("cancelled", () => {
+    expect(historyText({ ...base, new_status: "cancelled" })).toBe("Cancelled");
+  });
+  test("length changed", () => {
+    expect(historyText({ ...base, new_ends_at: "2026-12-14T06:00:00+00:00" })).toBe("Length changed to 60 minutes");
+  });
+});
+
+test("parseWhen checks date, time and length without customer or service", () => {
+  expect(parseWhen({ date: "2026-12-15", time: "11:00", lengthMinutes: "45", note: "" }, "2026-12-14")).toEqual({
+    ok: true,
+    value: { date: "2026-12-15", time: "11:00", lengthMinutes: 45, note: null },
+  });
+  expect(parseWhen({ date: "2026-12-15", time: "", lengthMinutes: "45", note: "" }, "2026-12-14").ok).toBe(false);
 });

@@ -185,6 +185,15 @@ describe("salon A cannot change salon B", () => {
     expect(error).not.toBeNull();
   });
 
+  test("cannot move B's booking", async () => {
+    await A.client
+      .from("bookings")
+      .update({ starts_at: "2030-02-01T05:00:00Z", ends_at: "2030-02-01T05:30:00Z" })
+      .eq("id", B.bookingId);
+    const booking = await must(admin.from("bookings").select("starts_at").eq("id", B.bookingId).single());
+    expect(new Date(booking.starts_at).toISOString()).toBe("2030-01-01T05:00:00.000Z");
+  });
+
   test("cannot cancel B's booking", async () => {
     await A.client.from("bookings").update({ status: "cancelled" }).eq("id", B.bookingId);
     const booking = await must(admin.from("bookings").select("status").eq("id", B.bookingId).single());
