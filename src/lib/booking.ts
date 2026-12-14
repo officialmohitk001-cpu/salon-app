@@ -41,6 +41,30 @@ export function showTime(utc: string | Date): string {
   return formatTime(hhmm);
 }
 
+// Stored UTC time -> the Indian day it falls on, "2026-12-14".
+export function istDay(utc: string | Date): string {
+  return new Date(utc).toLocaleDateString("en-CA", { timeZone: IST });
+}
+
+// "2026-12-14" -> "Today · Mon 14/12/2026"
+export function dayLabel(isoDate: string, today: string, tomorrow: string): string {
+  const weekday = new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+  const prefix = isoDate === today ? "Today · " : isoDate === tomorrow ? "Tomorrow · " : "";
+  return `${prefix}${weekday} ${formatDate(isoDate)}`;
+}
+
+// Bookings already in time order -> one group per Indian day, in the same order.
+export function groupByDay<T extends { starts_at: string }>(rows: T[]): { date: string; items: T[] }[] {
+  const groups: { date: string; items: T[] }[] = [];
+  for (const row of rows) {
+    const date = istDay(row.starts_at);
+    const last = groups.at(-1);
+    if (last?.date === date) last.items.push(row);
+    else groups.push({ date, items: [row] });
+  }
+  return groups;
+}
+
 // Two bookings clash if each starts before the other ends. Back-to-back (10:30 end, 10:30 start) is fine.
 export function clashes(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boolean {
   return aStart < bEnd && bStart < aEnd;

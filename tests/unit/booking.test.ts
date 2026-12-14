@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   TIME_SLOTS,
   clashes,
+  dayLabel,
+  groupByDay,
+  istDay,
   formatDate,
   formatTime,
   istDate,
@@ -85,5 +88,33 @@ describe("booking form", () => {
   });
   test("new customer name works without a picked customer", () => {
     expect(parseBooking({ ...good, customerId: "", newCustomerName: "Riya" }, "2026-12-14").ok).toBe(true);
+  });
+});
+
+describe("days", () => {
+  test("a booking at 12:15 AM Indian time belongs to that Indian day", () => {
+    expect(istDay("2026-12-14T18:45:00Z")).toBe("2026-12-15"); // 15/12 12:15 AM in India
+    expect(istDay("2026-12-14T18:29:00Z")).toBe("2026-12-14"); // 14/12 11:59 PM in India
+  });
+
+  test("day labels", () => {
+    expect(dayLabel("2026-12-14", "2026-12-14", "2026-12-15")).toBe("Today · Mon 14/12/2026");
+    expect(dayLabel("2026-12-15", "2026-12-14", "2026-12-15")).toBe("Tomorrow · Tue 15/12/2026");
+    expect(dayLabel("2026-12-20", "2026-12-14", "2026-12-15")).toBe("Sun 20/12/2026");
+  });
+
+  test("groups time-ordered bookings by Indian day", () => {
+    const rows = [
+      { id: 1, starts_at: "2026-12-14T04:00:00Z" }, // 14/12 9:30 AM
+      { id: 2, starts_at: "2026-12-14T12:00:00Z" }, // 14/12 5:30 PM
+      { id: 3, starts_at: "2026-12-14T18:45:00Z" }, // 15/12 12:15 AM
+      { id: 4, starts_at: "2026-12-16T05:00:00Z" }, // 16/12 10:30 AM
+    ];
+    expect(groupByDay(rows).map((g) => [g.date, g.items.map((r) => r.id)])).toEqual([
+      ["2026-12-14", [1, 2]],
+      ["2026-12-15", [3]],
+      ["2026-12-16", [4]],
+    ]);
+    expect(groupByDay([])).toEqual([]);
   });
 });
