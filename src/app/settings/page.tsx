@@ -80,7 +80,7 @@ export default async function SettingsPage() {
 
       <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
         <h2 className="text-lg font-semibold">Your online booking link</h2>
-        <p className="text-zinc-600">Share this with customers. The booking page itself comes in the next part.</p>
+        <p className="text-zinc-600">Share this with customers so they can book online themselves.</p>
         <CopyLink url={bookingUrl} />
       </section>
     </main>

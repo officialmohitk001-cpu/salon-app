@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dayLabel, groupByDay, istDate, showTime, toUtc } from "@/lib/booking";
+import { dayLabel, groupByDay, holdingTimeFilter, istDate, showTime, toUtc } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
 import { signOut } from "./login/actions";
 
@@ -11,6 +11,8 @@ type Row = {
   starts_at: string;
   ends_at: string;
   note: string | null;
+  status: string;
+  source: string;
   customers: { name: string } | null;
   services: { name: string } | null;
 };
@@ -23,8 +25,8 @@ export default async function Home() {
 
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, starts_at, ends_at, note, customers(name), services(name)")
-    .neq("status", "cancelled")
+    .select("id, starts_at, ends_at, note, status, source, customers(name), services(name)")
+    .or(`${holdingTimeFilter()},status.in.(done,no_show)`)
     .gte("starts_at", toUtc(today, "00:00").toISOString())
     .lt("starts_at", toUtc(istDate(DAYS_SHOWN), "00:00").toISOString())
     .order("starts_at")
@@ -58,8 +60,14 @@ export default async function Home() {
             {day.items.map((b) => (
               <li key={b.id}>
                 <Link href={`/bookings/${b.id}`} className="block rounded-xl border border-zinc-200 p-3">
-                  <p className="font-medium">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
                     {showTime(b.starts_at)}–{showTime(b.ends_at)}
+                    {b.status === "pending" && (
+                      <span className="rounded bg-amber-50 px-2 text-sm font-normal text-amber-900">Waiting for email</span>
+                    )}
+                    {b.source === "online" && b.status !== "pending" && (
+                      <span className="rounded bg-blue-50 px-2 text-sm font-normal text-blue-900">Online</span>
+                    )}
                   </p>
                   <p>
                     {b.customers?.name ?? "Customer"} · {b.services?.name ?? "Service"}

@@ -23,8 +23,10 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
   const onSignedOutPage = SIGNED_OUT_PAGES.includes(request.nextUrl.pathname);
+  // Customers' public booking pages open for everyone, signed in or not.
+  const onPublicPage = request.nextUrl.pathname.startsWith("/book/");
 
-  if (signedIn === onSignedOutPage) {
+  if (!onPublicPage && signedIn === onSignedOutPage) {
     const redirect = NextResponse.redirect(new URL(signedIn ? "/" : "/login", request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;

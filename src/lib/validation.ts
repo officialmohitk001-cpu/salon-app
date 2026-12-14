@@ -16,8 +16,12 @@ function name(value: string, label: string): Result<string> {
   return ok(value);
 }
 
+export function isEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
 export function parseCredentials(email: string, password: string): Result<{ email: string; password: string }> {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail("Please enter a valid email.");
+  if (!isEmail(email)) return fail("Please enter a valid email.");
   if (password.length < 8) return fail("Password must be at least 8 characters.");
   if (password.length > 72) return fail("Password is too long (72 characters at most).");
   return ok({ email: email.toLowerCase(), password });

@@ -30,11 +30,11 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Step 5, today and upcoming (14/12/2026): home page lists bookings for today and the next 7 days, grouped under each Indian day (Today / Tomorrow / weekday DD/MM/YYYY) in time order; cancelled hidden; empty-day messages. No database change. Unit tests: 58 (incl. 12:15 AM belongs to the right day). Browser test with mixed-order, past-midnight, cancelled and 8-days-ahead fake bookings. Phone check passed (14/12/2026).
 - Step 6, change or cancel (14/12/2026): tap a booking to open it; move date/time/length/note with the same clash warning (Save anyway); cancel with a confirm step; history in plain words (booked, moved from/to, cancelled) read from the database's own record. Shared clash check for new and moved bookings. No database change. Unit tests: 64. Privacy checks: 38 (added: cannot move another salon's booking). Unknown or other salon's booking shows 404. Phone check passed (14/12/2026).
 - Online booking plan approved (14/12/2026): customers book on a public page and confirm by email; built in Parts A, B, C before WhatsApp (see PLAN.md section 5). CLAUDE.md sections 4, 5 and 6 updated to match.
-- Online booking Part A, opening hours and link (14/12/2026): migrations `0006_online_booking_setup.sql` (link name set by the database, opening hours table with privacy rules, customer email, booking source, "pending" status) and `0007_slug_trigger_definer.sql` (fix found by the privacy test). Settings page: opening hours per weekday (untick = closed, suggested hours until saved) and the salon's booking link with Copy. Unit tests: 69. Privacy checks: 43 (hours of another salon can't be read or changed; owners can't change the link name).
+- Online booking Part A, opening hours and link (14/12/2026): migrations `0006_online_booking_setup.sql` (link name set by the database, opening hours table with privacy rules, customer email, booking source, "pending" status) and `0007_slug_trigger_definer.sql` (fix found by the privacy test). Settings page: opening hours per weekday (untick = closed, suggested hours until saved) and the salon's booking link with Copy. Unit tests: 69. Privacy checks: 43 (hours of another salon can't be read or changed; owners can't change the link name). Phone check passed (14/12/2026).
+- Online booking Part B, public booking page (14/12/2026): migration `0008_public_booking.sql` with three public actions (salon info without customer data; busy times only; request_booking that re-checks service, 15-minute step, 14-day window, opening hours, clashes under a lock, max 3 online requests per phone or email per day, and never changes an existing customer unless phone and email both match). Page `/book/<link>`: service, 14 days (closed days greyed), free times, name/mobile/email, consent, hidden bot trap. Requests are "pending" and hold the time for 30 minutes; owner sees "Waiting for email", can cancel; owner clash warnings count them. Unit tests: 76. Privacy checks: 60. Browser test as a signed-out visitor.
 
 ## Next
-- Check Part A online on the phone
-- Online booking Part B: public booking page
+- Turn off Vercel's login wall for test versions, then check Part B on the phone
 - Then Part C (email confirmation), then WhatsApp, consent and deletion, install on phone
 
 ## Settings changed by clicking (not in migrations)
@@ -42,7 +42,8 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Vercel: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set for Preview only (13/12/2026). Secret key and database address are never put on Vercel.
 
 ## Problems
-- None open.
+- To fix in Part C: an online request creates a customer record before the email is confirmed. Unconfirmed requests leave those records (shown in Customers and search) even after the 30 minutes. Choose in Part C: create the customer only on confirmation, or hide and clean up unconfirmed ones.
+- To fix in Part C: expired requests stay "pending" in the database; the confirm step must refuse requests older than 30 minutes, and the booking page should say "expired".
 - Fixed: direct database address stopped connecting (needs IPv6). SUPABASE_DB_URL now uses the Session pooler address, which works on any network.
 - Fixed: first Vercel build failed ("No Output Directory named public") because the project was imported from empty `main`; added vercel.json with framework nextjs.
 

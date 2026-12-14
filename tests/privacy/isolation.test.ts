@@ -349,3 +349,95 @@ describe("booking history", () => {
     expect(await must(admin.from("bookings").select("id").eq("id", A.bookingId))).toHaveLength(1);
   });
 });
+
+describe("public booking page (visitor, no sign-in)", () => {
+  // A's test hours: Mondays 10:00 AM to 7:00 PM. Pick the next Monday at least a day away, in Indian time.
+  const nextMonday = (() => {
+    for (let d = 1; d <= 8; d++) {
+      const day = new Date(Date.now() + d * 86_400_000);
+      if (day.toLocaleDateString("en-GB", { weekday: "long", timeZone: "Asia/Kolkata" }) === "Monday") {
+        return day.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      }
+    }
+    throw new Error("no Monday");
+  })();
+  const at = (hhmm: string, date = nextMonday) => new Date(`${date}T${hhmm}:00+05:30`).toISOString();
+  let slugA = "";
+  const request = (over: Record<string, unknown> = {}) =>
+    visitor.rpc("request_booking", {
+      page_slug: slugA,
+      service: A.serviceId,
+      start_time: at("11:00"),
+      customer_name: "Online Visitor",
+      customer_phone: "+919811111111",
+      customer_email: `visitor-${randomUUID()}@example.test`,
+      ...over,
+    });
+
+  beforeAll(async () => {
+    slugA = (await must(admin.from("accounts").select("slug").eq("id", A.accountId).single())).slug;
+  });
+
+  test("salon info has name, services and hours, but nothing about customers", async () => {
+    const page = await must(visitor.rpc("booking_page", { page_slug: slugA }));
+    expect(page).toMatchObject({ name: "Test Salon a", hours: [{ weekday: 1, opens: "10:00", closes: "19:00" }] });
+    const text = JSON.stringify(page);
+    expect(text).not.toContain("Customer a");
+    expect(text).not.toContain("+91");
+    expect(await must(visitor.rpc("booking_page", { page_slug: "no-such-salon" }))).toBeNull();
+  });
+
+  test("a valid request is saved as waiting, seen only by its salon", async () => {
+    const id = await must(request());
+    const own = await must(A.client.from("bookings").select("status, source").eq("id", id).single());
+    expect(own).toEqual({ status: "pending", source: "online" });
+    expect(await must(B.client.from("bookings").select("id").eq("id", id))).toEqual([]);
+    const asVisitor = await visitor.from("bookings").select("id").eq("id", id);
+    expect(asVisitor.error !== null || asVisitor.data?.length === 0).toBe(true); // refused or empty, never rows
+  });
+
+  test("busy times show only start and end", async () => {
+    const busy = await must(visitor.rpc("busy_times", { page_slug: slugA, from_time: at("00:00"), to_time: at("23:59") }));
+    expect(busy.length).toBeGreaterThan(0);
+    for (const row of busy) expect(Object.keys(row).sort()).toEqual(["ends_at", "starts_at"]);
+    const tooWide = await visitor.rpc("busy_times", { page_slug: slugA, from_time: at("00:00"), to_time: new Date(Date.now() + 40 * 86_400_000).toISOString() });
+    expect(tooWide.error).not.toBeNull();
+  });
+
+  test.each([
+    ["a time already taken", { start_time: at("11:15") }, "taken"],
+    ["a past time", { start_time: new Date(Date.now() - 3_600_000).toISOString() }, "bad_time"],
+    ["more than 14 days ahead", { start_time: new Date(Date.now() + 20 * 86_400_000).toISOString() }, "bad_time"],
+    ["a time not on a 15-minute step", { start_time: at("12:10") }, "bad_time"],
+    ["before opening", { start_time: at("09:30") }, "closed"],
+    ["ending after closing", { start_time: at("18:45") }, "closed"],
+    ["a closed day", { start_time: at("11:00", new Date(new Date(`${nextMonday}T12:00:00+05:30`).getTime() + 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })) }, "closed"],
+    ["another salon's service", { service: "00000000-0000-4000-8000-000000000000" }, "bad_service"],
+    ["a bad phone number", { customer_phone: "12345" }, "bad_details"],
+    ["a bad email", { customer_email: "not-an-email" }, "bad_details"],
+    ["an unknown salon", { page_slug: "no-such-salon" }, "not_found"],
+  ])("refuses %s", async (_label, over, hint) => {
+    const { error } = await request(over);
+    expect(error?.hint).toBe(hint);
+  });
+
+  test("B's service cannot be booked through A's page", async () => {
+    const { error } = await request({ service: B.serviceId, start_time: at("15:00") });
+    expect(error?.hint).toBe("bad_service");
+  });
+
+  test("at most 3 online requests per phone per day", async () => {
+    const phone = "+919822222222";
+    for (const t of ["13:00", "13:30"]) expect((await request({ customer_phone: phone, start_time: at(t) })).error).toBeNull();
+    // The first test's request used another phone, so this phone has 2 so far; one more is allowed, then refused.
+    expect((await request({ customer_phone: phone, start_time: at("14:00") })).error).toBeNull();
+    expect((await request({ customer_phone: phone, start_time: at("14:30") })).error?.hint).toBe("too_many");
+  });
+
+  test("a stranger cannot change an existing customer's record", async () => {
+    // A's existing customer has phone +919800000000 and no email.
+    expect((await request({ customer_phone: "+919800000000", customer_name: "Impostor", start_time: at("16:00") })).error).toBeNull();
+    const original = await must(admin.from("customers").select("name, email").eq("id", A.customerId).single());
+    expect(original).toEqual({ name: "Customer a", email: null });
+  });
+});

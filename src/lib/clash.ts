@@ -1,4 +1,4 @@
-import { clashes, showTime } from "@/lib/booking";
+import { clashes, holdingTimeFilter, showTime } from "@/lib/booking";
 import type { createClient } from "@/lib/supabase/server";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -17,7 +17,7 @@ export async function clashWarning(
     .from("bookings")
     .select("id, starts_at, ends_at, customers(name)")
     .eq("branch_id", branchId)
-    .eq("status", "booked")
+    .or(holdingTimeFilter())
     .lt("starts_at", end.toISOString())
     .gt("starts_at", new Date(start.getTime() - MAX_LENGTH_MS).toISOString())
     .order("starts_at");
