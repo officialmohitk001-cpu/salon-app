@@ -364,8 +364,9 @@ describe("public booking page (visitor, no sign-in)", () => {
   const at = (hhmm: string, date = nextMonday) => new Date(`${date}T${hhmm}:00+05:30`).toISOString();
   let slugA = "";
   let firstToken = "";
+  // Requests are made by the server (secret key), like the app does; visitors may not call this directly.
   const request = (over: Record<string, unknown> = {}) =>
-    visitor.rpc("request_booking", {
+    admin.rpc("request_booking", {
       page_slug: slugA,
       service: A.serviceId,
       start_time: at("11:00"),
@@ -403,6 +404,16 @@ describe("public booking page (visitor, no sign-in)", () => {
     // Only a scrambled copy of the secret is stored.
     const stored = await must(admin.from("booking_requests").select("token_hash").eq("name", "Riya Waiting").single());
     expect(JSON.stringify(stored)).not.toContain(firstToken);
+  });
+
+  test("visitors and owners cannot request or withdraw directly (only the server can)", async () => {
+    const args = { page_slug: slugA, service: A.serviceId, start_time: at("12:00"), customer_name: "Direct", customer_phone: "+919800000001", customer_email: "direct@example.test" };
+    for (const client of [visitor, A.client]) {
+      const direct = await client.rpc("request_booking", args);
+      expect(direct.error).not.toBeNull();
+      expect(direct.data).toBeNull(); // no secret code handed out
+      expect((await client.rpc("withdraw_booking_request", { token: firstToken })).error).not.toBeNull();
+    }
   });
 
   test("the held time shows as busy (times only) and to the owner without names", async () => {
@@ -486,7 +497,7 @@ describe("public booking page (visitor, no sign-in)", () => {
 
   test("withdrawing a request releases its time", async () => {
     const { token } = (await must(request({ start_time: at("16:00") }))) as { token: string };
-    await must(visitor.rpc("withdraw_booking_request", { token }));
+    await must(admin.rpc("withdraw_booking_request", { token }));
     expect(await must(visitor.rpc("request_details", { token }))).toBeNull();
     expect((await request({ start_time: at("16:00"), customer_phone: "+919844444444" })).error).toBeNull();
   });

@@ -1,4 +1,4 @@
-// Public settings only. The secret key is never read by the app.
+// Public settings. The secret key is read only by src/lib/supabase/admin.ts, on the server.
 export const SUPABASE_URL = required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL);
 export const SUPABASE_KEY = required(
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",

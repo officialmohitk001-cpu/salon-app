@@ -8,6 +8,7 @@ import { confirmationEmail, sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
 import type { DayHours } from "@/lib/hours";
 import { freeTimes } from "@/lib/slots";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { field, isEmail, normalizeIndianPhone } from "@/lib/validation";
 
@@ -75,8 +76,9 @@ export async function requestBooking(_: FormState, form: FormData): Promise<Form
   if (!isEmail(email)) return { error: "Please enter a valid email. We'll send the confirmation there." };
   if (field(form, "consent") !== "on") return { error: "Please tick the box to agree, so the salon can keep your booking." };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("request_booking", {
+  // Server-only: the answer contains the secret confirm code, which must reach the customer only by email.
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("request_booking", {
     page_slug: slug,
     service: serviceId,
     start_time: toUtc(date, time).toISOString(),
@@ -97,7 +99,7 @@ export async function requestBooking(_: FormState, form: FormData): Promise<Form
   ));
   if (!sent) {
     // No email means no way to confirm: release the time straight away.
-    await supabase.rpc("withdraw_booking_request", { token: request.token });
+    await admin.rpc("withdraw_booking_request", { token: request.token });
     return { error: "We couldn't send the confirmation email. Please check your email address and try again." };
   }
   return { message: `${formatDate(date)} at ${formatTime(time)}` };

@@ -41,11 +41,13 @@ Purpose: college project submission (not a commercial product), so free plans ar
 
 ## Settings changed by clicking (not in migrations)
 - TEST Supabase: Authentication > Email > "Confirm email" is OFF (13/12/2026).
-- Vercel: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set for Preview only (13/12/2026). Secret key and database address are never put on Vercel.
+- Vercel: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set for Preview only (13/12/2026). Database address is never put on Vercel. The secret key is on Vercel as a server-only, Sensitive setting (from 14/12/2026, needed by the server-only request action); it never reaches the browser.
 - Vercel: Deployment Protection > Vercel Authentication ("Require Log In") turned OFF (14/12/2026), so the public booking page opens for anyone. The dev version (TEST data) is public.
 - Resend account created with the owner's own email (14/12/2026); key in .env.local and in Vercel as RESEND_API_KEY (Preview only, Sensitive). Without a verified domain, Resend only delivers to that one email.
 
 ## Problems
+- Fixed (security review of 0009, 14/12/2026): visitors could call "request a booking" directly, read the secret confirm code and skip the email check. Migration `0011_server_only_requests.sql`: only the server (secret key, server-only) may request or withdraw. Privacy test proves visitors and owners are refused and get no code.
+- Open, optional (security review): someone could block a salon's online booking for 30 minutes with 10 fake requests, or trigger confirmation emails to other addresses. Proper fix: free bot check (Cloudflare Turnstile). Needed before real public use, optional for the college demo.
 - Fixed: direct database address stopped connecting (needs IPv6). SUPABASE_DB_URL now uses the Session pooler address, which works on any network.
 - Fixed: first Vercel build failed ("No Output Directory named public") because the project was imported from empty `main`; added vercel.json with framework nextjs.
 
