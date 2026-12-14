@@ -65,6 +65,22 @@ export function groupByDay<T extends { starts_at: string }>(rows: T[]): { date: 
   return groups;
 }
 
+// Time slots split into the parts of the day, for time buttons.
+export function timeGroups(slots: string[] = TIME_SLOTS): { label: string; times: string[] }[] {
+  return [
+    { label: "Morning", times: slots.filter((t) => t < "12:00") },
+    { label: "Afternoon", times: slots.filter((t) => t >= "12:00" && t < "17:00") },
+    { label: "Evening", times: slots.filter((t) => t >= "17:00") },
+  ].filter((g) => g.times.length > 0);
+}
+
+// Would a booking of this length starting at hhmm on that Indian day overlap a busy time?
+export function isBooked(date: string, hhmm: string, lengthMinutes: number, busy: { starts_at: string; ends_at: string }[]): boolean {
+  const start = toUtc(date, hhmm);
+  const end = new Date(start.getTime() + lengthMinutes * 60_000);
+  return busy.some((b) => clashes(start, end, new Date(b.starts_at), new Date(b.ends_at)));
+}
+
 // Two bookings clash if each starts before the other ends. Back-to-back (10:30 end, 10:30 start) is fine.
 export function clashes(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boolean {
   return aStart < bEnd && bStart < aEnd;

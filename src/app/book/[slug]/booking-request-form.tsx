@@ -153,13 +153,20 @@ export function BookingRequestForm({ slug, salonName, services, days }: { slug: 
           {state.error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending || !time}
-        className="h-12 rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60"
-      >
-        {pending ? "Sending…" : time ? `Book ${service?.name ?? ""} on ${formatDate(date)} at ${formatTime(time)}` : "Pick a time to book"}
-      </button>
+      {/* Fixed at the bottom: what's chosen so far, and the Book button always in reach. */}
+      <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-zinc-200 bg-white/95 px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <p className="text-sm text-zinc-700" aria-live="polite">
+          {[service?.name, date && formatDate(date).slice(0, 5), time && formatTime(time)].filter(Boolean).join(" · ") ||
+            "Pick a service, day and time"}
+        </p>
+        <button
+          type="submit"
+          disabled={pending || !time}
+          className="h-12 rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60"
+        >
+          {pending ? "Sending…" : time ? "Book" : "Pick a time to book"}
+        </button>
+      </div>
     </form>
   );
 }

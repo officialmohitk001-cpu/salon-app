@@ -14,6 +14,24 @@ export async function findCustomers(typed: string) {
   return customers.map(({ id, name, phone }) => ({ id, name, phone }));
 }
 
+// Busy times at the branch on one Indian day (confirmed bookings and online requests waiting for email), for the time buttons.
+export async function busyTimesFor(date: string): Promise<{ starts_at: string; ends_at: string }[]> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  const { supabase, salon } = await requireSalon();
+  const branch = salon.branches[0];
+  if (!branch) return [];
+  // Look back by the longest possible booking, so one that started the evening before is included.
+  const from = new Date(toUtc(date, "00:00").getTime() - 600 * 60_000).toISOString();
+  const to = toUtc(date, "23:59").toISOString();
+  const [booked, held] = await Promise.all([
+    supabase.from("bookings").select("starts_at, ends_at").eq("branch_id", branch.id).eq("status", "booked").gt("starts_at", from).lt("starts_at", to),
+    supabase.rpc("held_times", { from_time: from, to_time: to }),
+  ]);
+  if (booked.error || held.error) return [];
+  const heldHere = (held.data as { starts_at: string; ends_at: string; branch_id: string }[]).filter((h) => h.branch_id === branch.id);
+  return [...booked.data, ...heldHere.map(({ starts_at, ends_at }) => ({ starts_at, ends_at }))];
+}
+
 export async function createBooking(_: FormState, form: FormData): Promise<FormState> {
   const parsed = parseBooking({
     customerId: field(form, "customerId"),

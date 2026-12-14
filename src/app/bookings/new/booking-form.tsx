@@ -1,10 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Field } from "@/components/action-form";
-import { TIME_SLOTS, formatDate, formatTime } from "@/lib/booking";
+import { formatDate, formatTime, isBooked, timeGroups } from "@/lib/booking";
 import { formatPhone } from "@/lib/validation";
-import { createBooking, findCustomers } from "./actions";
+import { busyTimesFor, createBooking, findCustomers } from "./actions";
 
 type Service = { id: string; name: string; length_minutes: number };
 type Customer = { id: string; name: string; phone: string | null };
@@ -22,6 +22,19 @@ export function BookingForm({ services, today, tomorrow }: { services: Service[]
   const [serviceId, setServiceId] = useState("");
   const [length, setLength] = useState("");
   const [date, setDate] = useState(today);
+  const [time, setTime] = useState("");
+  const [busy, setBusy] = useState<{ starts_at: string; ends_at: string }[]>([]);
+
+  // Load the day's busy times whenever the date changes, to mark booked time buttons.
+  useEffect(() => {
+    let current = true;
+    busyTimesFor(date)
+      .then((b) => current && setBusy(b))
+      .catch(() => current && setBusy([]));
+    return () => {
+      current = false;
+    };
+  }, [date]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef("");
 
@@ -151,19 +164,36 @@ export function BookingForm({ services, today, tomorrow }: { services: Service[]
         {date && <p className="text-zinc-700">{formatDate(date)}</p>}
       </fieldset>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-lg font-semibold">Time</span>
-        <select name="time" required defaultValue="" className="h-12 rounded-lg border border-zinc-400 bg-white px-3 text-base text-zinc-900">
-          <option value="" disabled>
-            Pick a time
-          </option>
-          {TIME_SLOTS.map((t) => (
-            <option key={t} value={t}>
-              {formatTime(t)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-lg font-semibold">Time</legend>
+        <input type="hidden" name="time" value={time} />
+        {timeGroups().map((group) => (
+          <div key={group.label} className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-zinc-600">{group.label}</p>
+            <div className="grid grid-cols-4 gap-2">
+              {group.times.map((t) => {
+                const taken = isBooked(date, t, Number(length) || 15, busy);
+                const chosen = time === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={chosen}
+                    aria-label={`${formatTime(t)}${taken ? ", booked" : ""}`}
+                    onClick={() => setTime(t)}
+                    className={`flex min-h-12 flex-col items-center justify-center rounded-lg border text-sm font-medium ${
+                      chosen ? "border-brand bg-brand text-white" : taken ? "border-zinc-200 bg-zinc-100 text-zinc-500" : "border-zinc-300 bg-white text-zinc-900"
+                    }`}
+                  >
+                    {formatTime(t)}
+                    {taken && <span className="text-[11px] font-normal">booked</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </fieldset>
 
       <Field
         label="Length (minutes)"
@@ -196,9 +226,12 @@ export function BookingForm({ services, today, tomorrow }: { services: Service[]
           </button>
         </div>
       )}
-      <button type="submit" disabled={pending} className="h-12 rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60">
-        {pending ? "Booking…" : "Book"}
-      </button>
+      {/* Book button stays in reach above the bottom menu while scrolling through the times. */}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-6 border-t border-zinc-200 bg-white/95 px-6 py-3">
+        <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60">
+          {pending ? "Booking…" : time ? `Book at ${formatTime(time)}, ${formatDate(date).slice(0, 5)}` : "Pick a time to book"}
+        </button>
+      </div>
     </form>
   );
 }

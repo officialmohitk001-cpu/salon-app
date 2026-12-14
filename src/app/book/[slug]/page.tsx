@@ -18,10 +18,15 @@ export default async function PublicBookingPage({ params }: PageProps<"/book/[sl
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <div>
-        <p className="text-zinc-600">Book an appointment at</p>
-        <h1 className="text-2xl font-semibold">{page.name}</h1>
-      </div>
+      <header className="flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-semibold text-white">
+          {page.name.trim().charAt(0).toUpperCase()}
+        </span>
+        <div>
+          <h1 className="text-2xl font-semibold">{page.name}</h1>
+          <p className="text-zinc-600">Book an appointment</p>
+        </div>
+      </header>
       {ready ? (
         <BookingRequestForm slug={slug} salonName={page.name} services={page.services} days={days} />
       ) : (

@@ -5,6 +5,8 @@ import {
   dayLabel,
   groupByDay,
   historyText,
+  isBooked,
+  timeGroups,
   parseWhen,
   istDay,
   formatDate,
@@ -159,4 +161,24 @@ test("parseWhen checks date, time and length without customer or service", () =>
     value: { date: "2026-12-15", time: "11:00", lengthMinutes: 45, note: null },
   });
   expect(parseWhen({ date: "2026-12-15", time: "", lengthMinutes: "45", note: "" }, "2026-12-14").ok).toBe(false);
+});
+describe("time buttons", () => {
+  test("groups 6:00 AM to 10:45 PM into morning, afternoon and evening", () => {
+    const groups = timeGroups();
+    expect(groups.map((g) => [g.label, g.times[0], g.times.at(-1)])).toEqual([
+      ["Morning", "06:00", "11:45"],
+      ["Afternoon", "12:00", "16:45"],
+      ["Evening", "17:00", "22:45"],
+    ]);
+    expect(groups.flatMap((g) => g.times)).toHaveLength(68);
+  });
+
+  test("marks times that would overlap a booking, using the service length", () => {
+    const busy = [{ starts_at: "2026-12-14T05:00:00+00:00", ends_at: "2026-12-14T05:30:00+00:00" }]; // 10:30-11:00 AM
+    expect(isBooked("2026-12-14", "10:30", 30, busy)).toBe(true);
+    expect(isBooked("2026-12-14", "10:15", 30, busy)).toBe(true); // runs into 10:30
+    expect(isBooked("2026-12-14", "10:00", 30, busy)).toBe(false); // ends exactly at 10:30
+    expect(isBooked("2026-12-14", "11:00", 30, busy)).toBe(false);
+    expect(isBooked("2026-12-14", "09:45", 60, busy)).toBe(true); // a longer service overlaps
+  });
 });
