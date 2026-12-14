@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,7 +15,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Salon Booking",
   description: "Add, see, move and cancel salon appointments.",
+  // iPhone: full screen and the right name when added from Safari's Share menu.
+  appleWebApp: { capable: true, title: "Salon Booking", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#6b2d5c" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
