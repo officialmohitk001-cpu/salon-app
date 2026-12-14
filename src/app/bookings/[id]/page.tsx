@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Field } from "@/components/action-form";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { TIME_SLOTS, formatTime, historyText, istDay, showDate, showTime, type HistoryRow } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
 import { formatPhone } from "@/lib/validation";
@@ -9,7 +10,7 @@ import { CancelButton } from "./cancel-button";
 
 export default async function BookingPage({ params }: PageProps<"/bookings/[id]">) {
   const { id } = await params;
-  const { supabase } = await requireSalon();
+  const { supabase, salon } = await requireSalon();
 
   // Privacy rules return nothing for another salon's booking, so it shows as "not found".
   const { data: booking, error } = await supabase
@@ -50,6 +51,10 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
         {cancelled && <p className="mt-2 inline-block rounded bg-red-50 px-2 py-1 font-medium text-red-800">Cancelled</p>}
         {booking.source === "online" && <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-1 text-blue-900">Booked online</p>}
       </div>
+
+      {!cancelled && customer && (
+        <WhatsAppButton customerName={customer.name} phone={customer.phone} service={service?.name ?? "appointment"} salon={salon.name} startsAt={booking.starts_at} />
+      )}
 
       {!cancelled && (
         <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">

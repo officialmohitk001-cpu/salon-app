@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { istDate, showDate, showTime } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { BookingForm } from "./booking-form";
 
 export default async function NewBookingPage({ searchParams }: PageProps<"/bookings/new">) {
   const { done } = await searchParams;
-  const { supabase } = await requireSalon();
+  const { supabase, salon } = await requireSalon();
 
   const { data: services, error } = await supabase
     .from("services")
@@ -17,9 +18,10 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/booki
   // Read the saved booking back, so "Booked" is shown only if it really is in the database.
   const { data: booked } =
     typeof done === "string"
-      ? await supabase.from("bookings").select("starts_at, customers(name), services(name)").eq("id", done).maybeSingle()
+      ? await supabase.from("bookings").select("starts_at, customers(name, phone), services(name)").eq("id", done).maybeSingle()
       : { data: null };
-  const bookedName = (booked?.customers as unknown as { name: string } | null)?.name;
+  const bookedCustomer = booked?.customers as unknown as { name: string; phone: string | null } | null;
+  const bookedName = bookedCustomer?.name;
   const bookedService = (booked?.services as unknown as { name: string } | null)?.name;
 
   return (
@@ -29,9 +31,20 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/booki
       </Link>
       <h1 className="text-2xl font-semibold">New booking</h1>
       {booked && (
-        <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">
-          Booked {bookedName} for {bookedService} on {showDate(booked.starts_at)} at {showTime(booked.starts_at)}.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">
+            Booked {bookedName} for {bookedService} on {showDate(booked.starts_at)} at {showTime(booked.starts_at)}.
+          </p>
+          {bookedCustomer && (
+            <WhatsAppButton
+              customerName={bookedCustomer.name}
+              phone={bookedCustomer.phone}
+              service={bookedService ?? "appointment"}
+              salon={salon.name}
+              startsAt={booked.starts_at}
+            />
+          )}
+        </div>
       )}
       {services.length === 0 ? (
         <p className="text-zinc-600">
