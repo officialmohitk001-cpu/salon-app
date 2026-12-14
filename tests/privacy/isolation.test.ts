@@ -167,6 +167,19 @@ describe("salon A cannot change salon B", () => {
     expect(error).not.toBeNull();
   });
 
+  test("cannot book with B's service or at B's branch", async () => {
+    const base = {
+      account_id: A.accountId,
+      branch_id: A.branchId,
+      customer_id: A.customerId,
+      service_id: A.serviceId,
+      starts_at: "2030-01-06T05:00:00Z",
+      ends_at: "2030-01-06T05:30:00Z",
+    };
+    expect((await A.client.from("bookings").insert({ ...base, service_id: B.serviceId })).error).not.toBeNull();
+    expect((await A.client.from("bookings").insert({ ...base, branch_id: B.branchId })).error).not.toBeNull();
+  });
+
   test("cannot join B as a member", async () => {
     const { error } = await A.client.from("account_members").insert({ account_id: B.accountId, user_id: A.userId });
     expect(error).not.toBeNull();

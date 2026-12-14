@@ -1,0 +1,89 @@
+import { describe, expect, test } from "vitest";
+import {
+  TIME_SLOTS,
+  clashes,
+  formatDate,
+  formatTime,
+  istDate,
+  parseBooking,
+  showDate,
+  showTime,
+  toUtc,
+} from "../../src/lib/booking";
+
+describe("dates and times", () => {
+  test("Indian date at 11:30 PM UTC is already the next day", () => {
+    expect(istDate(0, new Date("2026-12-13T20:00:00Z"))).toBe("2026-12-14");
+    expect(istDate(1, new Date("2026-12-13T20:00:00Z"))).toBe("2026-12-15");
+    expect(istDate(0, new Date("2026-12-13T18:29:00Z"))).toBe("2026-12-13");
+  });
+
+  test("formats DD/MM/YYYY and 12-hour time", () => {
+    expect(formatDate("2026-12-14")).toBe("14/12/2026");
+    expect(formatTime("00:15")).toBe("12:15 AM");
+    expect(formatTime("09:05")).toBe("9:05 AM");
+    expect(formatTime("12:00")).toBe("12:00 PM");
+    expect(formatTime("22:45")).toBe("10:45 PM");
+  });
+
+  test("time slots: 6:00 AM to 10:45 PM every 15 minutes", () => {
+    expect(TIME_SLOTS[0]).toBe("06:00");
+    expect(TIME_SLOTS[1]).toBe("06:15");
+    expect(TIME_SLOTS.at(-1)).toBe("22:45");
+  });
+
+  test("Indian time round-trips through stored UTC", () => {
+    const utc = toUtc("2026-12-14", "10:30");
+    expect(utc.toISOString()).toBe("2026-12-14T05:00:00.000Z");
+    expect(showDate(utc)).toBe("14/12/2026");
+    expect(showTime(utc)).toBe("10:30 AM");
+    expect(showDate(toUtc("2026-12-14", "00:15"))).toBe("14/12/2026");
+  });
+});
+
+describe("clash rule", () => {
+  const t = (hhmm: string) => toUtc("2026-12-14", hhmm);
+  test("overlapping times clash", () => {
+    expect(clashes(t("10:00"), t("10:30"), t("10:15"), t("10:45"))).toBe(true);
+    expect(clashes(t("10:00"), t("11:00"), t("10:15"), t("10:30"))).toBe(true);
+  });
+  test("back-to-back and separate times do not clash", () => {
+    expect(clashes(t("10:00"), t("10:30"), t("10:30"), t("11:00"))).toBe(false);
+    expect(clashes(t("10:00"), t("10:30"), t("12:00"), t("12:30"))).toBe(false);
+  });
+});
+
+describe("booking form", () => {
+  const good = {
+    customerId: "c1",
+    newCustomerName: "",
+    serviceId: "s1",
+    date: "2026-12-14",
+    time: "10:30",
+    lengthMinutes: "30",
+    note: "",
+  };
+  test("valid booking", () => {
+    expect(parseBooking(good, "2026-12-14")).toEqual({
+      ok: true,
+      value: { ...good, lengthMinutes: 30, note: null },
+    });
+  });
+  test.each([
+    [{ customerId: "" }, "customer"],
+    [{ serviceId: "" }, "service"],
+    [{ date: "" }, "date"],
+    [{ date: "2026-02-30x" }, "date"],
+    [{ date: "2028-12-14" }, "within a year"],
+    [{ time: "25:00" }, "time"],
+    [{ lengthMinutes: "4" }, "5 to 600"],
+    [{ note: "x".repeat(501) }, "too long"],
+  ])("rejects %j", (change, message) => {
+    const result = parseBooking({ ...good, ...change }, "2026-12-14");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain(message);
+  });
+  test("new customer name works without a picked customer", () => {
+    expect(parseBooking({ ...good, customerId: "", newCustomerName: "Riya" }, "2026-12-14").ok).toBe(true);
+  });
+});

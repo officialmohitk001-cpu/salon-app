@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ActionForm, Field } from "@/components/action-form";
 import { requireSalon } from "@/lib/salon";
-import { containsPattern, formatPhone, parseSearch } from "@/lib/validation";
+import { searchCustomers } from "@/lib/customers";
+import { formatPhone } from "@/lib/validation";
 import { addCustomer, updateCustomer } from "./actions";
 import { SearchBox } from "./search-box";
 
@@ -10,19 +11,8 @@ const LIMIT = 50;
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
   const { q } = await searchParams;
   const typed = typeof q === "string" ? q : "";
-  const search = parseSearch(typed);
-
   const { supabase } = await requireSalon();
-  let query = supabase
-    .from("customers")
-    .select("id, name, phone, note")
-    .is("erased_at", null)
-    .order("name")
-    .limit(LIMIT);
-  if (search?.kind === "phone") query = query.like("phone", containsPattern(search.digits));
-  if (search?.kind === "name") query = query.ilike("name", containsPattern(search.text));
-  const { data: customers, error } = await query;
-  if (error) throw new Error("Could not load customers.", { cause: error });
+  const { customers, searched: search } = await searchCustomers(supabase, typed, LIMIT);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">

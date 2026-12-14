@@ -25,11 +25,12 @@ Purpose: college project submission (not a commercial product), so free plans ar
 
 - Step 1, data and privacy (13/12/2026): migrations `0001_tables.sql` (7 tables) and `0002_privacy.sql` (row-level security, booking history) applied to TEST, plus `0003_booking_creator.sql` (security-review fix: database sets who created a booking and when; can't be faked) and `0004_booking_creator_cleanup.sql` (second review fix: deleting a login still works). Privacy test: 33 checks pass (salon A cannot read or change salon B; visitors see nothing; history keeps old times). Commands: `npm run db:push` (applies migrations to TEST, then runs the privacy test), `npm run test:privacy`. `npm run check` now includes the privacy test.
 - Step 2, sign-in and salon setup (13/12/2026): email and password sign-up/sign-in/sign-out, salon setup (name, branch, phone), services (add, edit, turn off/on), home page. Migration `0005_create_salon.sql` (safe create-my-salon action, one salon per owner). Unit tests: 29. Privacy checks: 36. Tested every screen in the browser (errors keep typed values). Phone check passed (13/12/2026): two accounts each see only their own salon.
-- Step 3, customers (13/12/2026): customers page with live search by name or any part of the phone number, add (name, mobile, note), edit, shared-phone warning (still saves; families share phones). No database change. Setup page now has Sign out. Unit tests: 39. Privacy checks: 36. Tested in the browser.
+- Step 3, customers (13/12/2026): customers page with live search by name or any part of the phone number, add (name, mobile, note), edit, shared-phone warning (still saves; families share phones). No database change. Setup page now has Sign out. Unit tests: 39. Privacy checks: 36. Tested in the browser. Phone check passed (13/12/2026).
+- Step 4, new booking (14/12/2026): one screen with customer search or new customer inline, service buttons (length fills in), Today/Tomorrow/date, 15-minute time list in 12-hour style, length, note. Clash warning with Book anyway (back-to-back is not a clash). Confirmation is read back from the database. No database change. Unit tests: 55. Privacy checks: 37 (added: cannot book with another salon's service or branch). Browser test: a booking took 22 seconds with slow automated clicks.
 
 ## Next
-- Check Step 3 online on the phone
-- Step 4 plan: new booking (customer, service, date, time, length, note; overlap warning)
+- Check Step 4 online on the phone (time a booking: under 30 seconds)
+- Step 5 plan: today and upcoming bookings
 
 ## Settings changed by clicking (not in migrations)
 - TEST Supabase: Authentication > Email > "Confirm email" is OFF (13/12/2026).

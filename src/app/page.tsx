@@ -13,8 +13,14 @@ export default async function Home() {
         {branch && <p className="text-zinc-600">{branch.name} branch</p>}
       </div>
       <Link
-        href="/customers"
+        href="/bookings/new"
         className="flex h-12 items-center justify-center rounded-lg bg-zinc-900 px-4 font-medium text-white"
+      >
+        New booking
+      </Link>
+      <Link
+        href="/customers"
+        className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 px-4 font-medium"
       >
         Customers
       </Link>
@@ -24,7 +30,7 @@ export default async function Home() {
       >
         Services
       </Link>
-      <p className="text-zinc-600">Bookings are coming in the next steps.</p>
+      <p className="text-zinc-600">The list of bookings by day comes in the next step.</p>
       <form action={signOut} className="mt-auto">
         <button type="submit" className="h-12 w-full rounded-lg border border-zinc-300 font-medium">
           Sign out

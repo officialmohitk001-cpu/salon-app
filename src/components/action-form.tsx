@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 
-export type FormState = { error?: string; message?: string } | undefined;
+export type FormState = { error?: string; message?: string; warning?: string } | undefined;
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 
 // A form that sends to the server, shows "Saving…" while waiting, then the error or success message.
