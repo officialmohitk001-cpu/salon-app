@@ -3,11 +3,11 @@
 // Public actions for the customer booking page: anyone can call them, so every input is checked here
 // and again inside the database.
 import type { FormState } from "@/components/action-form";
-import { formatDate, formatTime, toUtc } from "@/lib/booking";
+import { TIME_SLOTS, formatDate, formatTime, toUtc } from "@/lib/booking";
 import { confirmationEmail, sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
 import type { DayHours } from "@/lib/hours";
-import { freeTimes } from "@/lib/slots";
+import { bookingDays, freeTimes } from "@/lib/slots";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { field, isEmail, normalizeIndianPhone } from "@/lib/validation";
@@ -70,6 +70,8 @@ export async function requestBooking(_: FormState, form: FormData): Promise<Form
   if (!serviceId) return { error: "Please pick a service." };
   if (!DATE.test(date)) return { error: "Please pick a day." };
   if (!TIME.test(time)) return { error: "Please pick a time." };
+  // Only the server can send requests (0011), so this enforces the 30-minute steps and 7-day window the page offers.
+  if (!TIME_SLOTS.includes(time) || !bookingDays().some((d) => d.date === date)) return { error: REFUSED.bad_time };
   if (!name || name.length > 100) return { error: "Please enter your name." };
   const phone = normalizeIndianPhone(field(form, "phone"));
   if (!phone.ok || !phone.value) return { error: "Please enter your 10-digit mobile number." };

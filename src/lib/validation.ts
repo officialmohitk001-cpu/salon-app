@@ -79,6 +79,15 @@ export function parseSalonSetup(input: { salonName: string; branchName: string; 
   return ok({ salonName: salonName.value, branchName: branchName.value, branchPhone: branchPhone.value });
 }
 
+export function parseProfile(input: { salonName: string; address: string; phone: string }) {
+  const salonName = name(input.salonName, "salon name");
+  if (!salonName.ok) return salonName;
+  if (input.address.length > 300) return fail("The address is too long (300 letters at most).");
+  const phone = normalizeIndianPhone(input.phone);
+  if (!phone.ok) return phone;
+  return ok({ salonName: salonName.value, address: input.address || null, phone: phone.value });
+}
+
 // "250" or "250.50" rupees -> paise. Empty means no price.
 export function rupeesToPaise(input: string): Result<number | null> {
   const value = input.replace(/[₹,\s]/g, "");

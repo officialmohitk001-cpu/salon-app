@@ -7,6 +7,7 @@ import {
   formatRupees,
   normalizeIndianPhone,
   parseCredentials,
+  parseProfile,
   parseSalonSetup,
   parseService,
   rupeesToPaise,
@@ -113,5 +114,17 @@ describe("search", () => {
 
   test("escapes wildcards", () => {
     expect(containsPattern("50%_off\\")).toBe("%50\\%\\_off\\\\%");
+  });
+});
+
+describe("salon profile", () => {
+  test("name required; address and phone optional; phone cleaned", () => {
+    expect(parseProfile({ salonName: "Glow", address: "", phone: "98765 43210" })).toEqual({
+      ok: true,
+      value: { salonName: "Glow", address: null, phone: "+919876543210" },
+    });
+    expect(parseProfile({ salonName: "", address: "", phone: "" }).ok).toBe(false);
+    expect(parseProfile({ salonName: "Glow", address: "x".repeat(301), phone: "" }).ok).toBe(false);
+    expect(parseProfile({ salonName: "Glow", address: "", phone: "123" }).ok).toBe(false);
   });
 });

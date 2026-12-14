@@ -40,11 +40,14 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - **Version 1 complete on TEST (14/12/2026):** all 10 CLAUDE.md steps plus online booking, each checked on the phone.
 - UI/UX Part 1 (14/12/2026): one colour style from the icon (plum, soft warm background, white cards); the font that was downloaded is now actually used (Arial before; unused second font removed); bottom menu (Bookings, New, Customers, Settings) on owner pages only; Services and Sign out moved to Settings; booking cards with large start time, coloured side strip (purple / blue Online / amber Time held) and booking count per day; grey placeholders while loading; purple keyboard outline, tick boxes and press feedback (off when the phone asks for reduced motion). No new library, no database change. Phone check passed (14/12/2026).
 - UI/UX Part 2 (14/12/2026): New booking time is now buttons grouped Morning/Afternoon/Evening, with times that would overlap a booking or held request greyed and marked "booked" (still pickable; clash warning still shows); Book button stays above the menu while scrolling ("Book at 2:00 PM, 15/12"). Customer booking page: salon initial badge header, bar fixed at the bottom showing the choice so far ("Haircut · 15/12 · 3:00 PM") with Book. Unit tests: 86. No new library, no database change. Phone check passed (14/12/2026).
-- Submission change 1 (14/12/2026): booking times every 30 minutes instead of 15 (owner time buttons: 34 instead of 68; customer page free times); customer booking page shows the next 7 days instead of 14. Opening hours can still be set to the quarter hour. Older bookings at :15/:45 still show correctly when moved. The database still accepts the old 15-minute and 14-day range (harmless; the screens only offer the new ones). README updated.
+- Submission change 1 (14/12/2026): booking times every 30 minutes instead of 15 (owner time buttons: 34 instead of 68; customer page free times); customer booking page shows the next 7 days instead of 14. Opening hours can still be set to the quarter hour. Older bookings at :15/:45 still show correctly when moved. The server now refuses online requests outside the 30-minute steps or the 7 days (security review follow-up; only the server can send requests, so this is enforced). README updated.
+- Submission change 2 (14/12/2026): new gear icon for Settings; Settings is a short list of rows that open on tap (Salon profile, Opening hours, Services, Online booking link); opening hours compact (one row per day); new Salon profile to edit salon name, address and phone (booking link unchanged). No database change. Unit tests: 87.
 
 ## Next
+- Logo upload plan (needs a database change)
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
+- Owner's own bookings may still use any 30-minute time, including outside opening hours (on purpose).
 
 ## Settings changed by clicking (not in migrations)
 - TEST Supabase: Authentication > Email > "Confirm email" is OFF (13/12/2026).
