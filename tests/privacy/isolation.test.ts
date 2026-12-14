@@ -350,6 +350,50 @@ describe("booking history", () => {
   });
 });
 
+describe("erasing a customer's details", () => {
+  test("B cannot erase A's customer", async () => {
+    await B.client.from("customers").update({ erased_at: new Date().toISOString() }).eq("id", A.customerId);
+    const customer = await must(admin.from("customers").select("name, erased_at").eq("id", A.customerId).single());
+    expect(customer).toEqual({ name: "Customer a", erased_at: null });
+  });
+
+  test("erasing wipes the details, keeps the booking, and can't be undone", async () => {
+    const extra = await must(
+      A.client
+        .from("customers")
+        .insert({ account_id: A.accountId, name: "To Erase", phone: "+919899999999", email: "erase@example.test", note: "Allergic" })
+        .select("id")
+        .single(),
+    );
+    const booking = await must(
+      A.client
+        .from("bookings")
+        .insert({
+          account_id: A.accountId,
+          branch_id: A.branchId,
+          customer_id: extra.id,
+          service_id: A.serviceId,
+          starts_at: "2030-03-01T05:00:00Z",
+          ends_at: "2030-03-01T05:30:00Z",
+        })
+        .select("id")
+        .single(),
+    );
+    await must(A.client.from("customers").update({ erased_at: new Date().toISOString() }).eq("id", extra.id));
+    const erased = await must(admin.from("customers").select("name, phone, email, note, erased_at").eq("id", extra.id).single());
+    expect(erased).toMatchObject({ name: "Erased customer", phone: null, email: null, note: null });
+    expect(erased.erased_at).not.toBeNull();
+
+    // Trying to write the details back (or un-erase) changes nothing.
+    await A.client.from("customers").update({ name: "To Erase", phone: "+919899999999", erased_at: null }).eq("id", extra.id);
+    expect(await must(admin.from("customers").select("name, phone, erased_at").eq("id", extra.id).single())).toMatchObject({
+      name: "Erased customer",
+      phone: null,
+    });
+    expect(await must(admin.from("bookings").select("id").eq("id", booking.id))).toHaveLength(1);
+  });
+});
+
 describe("public booking page (visitor, no sign-in)", () => {
   // A's test hours: Mondays 10:00 AM to 7:00 PM. Pick the next Monday at least a day away, in Indian time.
   const nextMonday = (() => {

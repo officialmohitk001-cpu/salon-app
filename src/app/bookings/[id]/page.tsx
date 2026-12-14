@@ -5,8 +5,8 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { TIME_SLOTS, formatTime, historyText, istDay, showDate, showTime, type HistoryRow } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
 import { formatPhone } from "@/lib/validation";
-import { moveBooking } from "./actions";
-import { CancelButton } from "./cancel-button";
+import { cancelBooking, moveBooking } from "./actions";
+import { ConfirmButton } from "@/components/confirm-button";
 
 export default async function BookingPage({ params }: PageProps<"/bookings/[id]">) {
   const { id } = await params;
@@ -15,7 +15,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   // Privacy rules return nothing for another salon's booking, so it shows as "not found".
   const { data: booking, error } = await supabase
     .from("bookings")
-    .select("id, starts_at, ends_at, note, status, source, customers(name, phone, email), services(name)")
+    .select("id, starts_at, ends_at, note, status, source, customers(name, phone, email, erased_at), services(name)")
     .eq("id", id)
     .maybeSingle();
   if (error && error.code !== "22P02") throw new Error("Could not load the booking.", { cause: error });
@@ -27,7 +27,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
     .eq("booking_id", id)
     .order("changed_at");
 
-  const customer = booking.customers as unknown as { name: string; phone: string | null; email: string | null } | null;
+  const customer = booking.customers as unknown as { name: string; phone: string | null; email: string | null; erased_at: string | null } | null;
   const service = booking.services as unknown as { name: string } | null;
   const cancelled = booking.status === "cancelled";
   const startHhmm = new Date(booking.starts_at).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
@@ -52,7 +52,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
         {booking.source === "online" && <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-1 text-blue-900">Booked online</p>}
       </div>
 
-      {!cancelled && customer && (
+      {!cancelled && customer && !customer.erased_at && (
         <WhatsAppButton customerName={customer.name} phone={customer.phone} service={service?.name ?? "appointment"} salon={salon.name} startsAt={booking.starts_at} />
       )}
 
@@ -82,7 +82,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
           </ActionForm>
         </section>
       )}
-      {!cancelled && <CancelButton id={booking.id} />}
+      {!cancelled && <ConfirmButton id={booking.id} action={cancelBooking} label="Cancel booking" question="Cancel this booking?" yesLabel="Yes, cancel" pendingLabel="Cancelling…" noLabel="No, keep it" />}
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">History</h2>

@@ -67,6 +67,10 @@ export function BookingForm({ services, today, tomorrow }: { services: Service[]
           <>
             <Field label="New customer's name" name="newCustomerName" defaultValue={/\d/.test(query) ? "" : query} maxLength={100} required autoComplete="off" />
             <Field label="Mobile number (optional)" name="newCustomerPhone" type="tel" inputMode="tel" defaultValue={/\d/.test(query) ? query : ""} autoComplete="off" />
+            <label className="flex items-start gap-3">
+              <input type="checkbox" name="newCustomerConsent" required className="mt-1 h-6 w-6 shrink-0" />
+              <span>The customer agreed that the salon stores their name and mobile number to manage bookings.</span>
+            </label>
             <button type="button" className="min-h-12 self-start underline" onClick={() => setNewCustomer(false)}>
               Pick a saved customer instead
             </button>

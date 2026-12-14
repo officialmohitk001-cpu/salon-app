@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ActionForm, Field } from "@/components/action-form";
+import { ConfirmButton } from "@/components/confirm-button";
+import { showDate } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
 import { searchCustomers } from "@/lib/customers";
 import { formatPhone } from "@/lib/validation";
-import { addCustomer, updateCustomer } from "./actions";
+import { addCustomer, eraseCustomer, updateCustomer } from "./actions";
 import { SearchBox } from "./search-box";
 
 const LIMIT = 50;
@@ -34,14 +36,27 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
               <span className="font-medium">{c.name}</span>
               {c.phone && <span className="text-zinc-700">{formatPhone(c.phone)}</span>}
               {c.note && <span className="text-sm text-zinc-600">{c.note}</span>}
+              <span className={c.consent_at ? "text-sm text-zinc-600" : "text-sm text-amber-800"}>
+                {c.consent_at ? `Consent given ${showDate(c.consent_at)}` : "No consent recorded"}
+              </span>
             </summary>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-col gap-4">
               <ActionForm action={updateCustomer} submitLabel="Save changes">
                 <input type="hidden" name="id" value={c.id} />
                 <Field label="Name" name="name" defaultValue={c.name} maxLength={100} required />
                 <Field label="Mobile number (optional)" name="phone" type="tel" inputMode="tel" defaultValue={c.phone ?? ""} />
                 <Field label="Note (optional)" name="note" defaultValue={c.note ?? ""} maxLength={500} />
+                {!c.consent_at && <ConsentBox />}
               </ActionForm>
+              <ConfirmButton
+                id={c.id}
+                action={eraseCustomer}
+                label="Erase personal details"
+                question={`Erase ${c.name}'s name, mobile, email and note? This can't be undone. Their bookings stay, without these details.`}
+                yesLabel="Yes, erase"
+                pendingLabel="Erasing…"
+                noLabel="No, keep them"
+              />
             </div>
           </details>
         ))}
@@ -56,8 +71,18 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
           <Field label="Name" name="name" autoComplete="off" maxLength={100} required />
           <Field label="Mobile number (optional)" name="phone" type="tel" inputMode="tel" autoComplete="off" hint="10-digit mobile number." />
           <Field label="Note (optional)" name="note" autoComplete="off" maxLength={500} placeholder="Allergic to henna" />
+          <ConsentBox required />
         </ActionForm>
       </section>
     </main>
+  );
+}
+
+function ConsentBox({ required = false }: { required?: boolean }) {
+  return (
+    <label className="flex items-start gap-3">
+      <input type="checkbox" name="consent" required={required} className="mt-1 h-6 w-6 shrink-0" />
+      <span>The customer agreed that the salon stores their name and mobile number to manage bookings.</span>
+    </label>
   );
 }

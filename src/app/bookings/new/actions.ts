@@ -6,7 +6,7 @@ import { parseBooking, toUtc } from "@/lib/booking";
 import { clashWarning } from "@/lib/clash";
 import { searchCustomers } from "@/lib/customers";
 import { requireSalon } from "@/lib/salon";
-import { field, parseCustomer } from "@/lib/validation";
+import { CONSENT_PURPOSE, CONSENT_REQUIRED, field, parseCustomer } from "@/lib/validation";
 
 export async function findCustomers(typed: string) {
   const { supabase } = await requireSalon();
@@ -31,6 +31,7 @@ export async function createBooking(_: FormState, form: FormData): Promise<FormS
     ? null
     : parseCustomer({ name: input.newCustomerName, phone: field(form, "newCustomerPhone"), note: "" });
   if (newCustomer && !newCustomer.ok) return { error: newCustomer.error };
+  if (newCustomer && field(form, "newCustomerConsent") !== "on") return { error: CONSENT_REQUIRED };
 
   const { supabase, salon } = await requireSalon();
   const branch = salon.branches[0];
@@ -58,7 +59,7 @@ export async function createBooking(_: FormState, form: FormData): Promise<FormS
   if (newCustomer?.ok) {
     const { data, error } = await supabase
       .from("customers")
-      .insert({ account_id: salon.id, ...newCustomer.value })
+      .insert({ account_id: salon.id, ...newCustomer.value, consent_at: new Date().toISOString(), consent_purpose: CONSENT_PURPOSE })
       .select("id")
       .single();
     if (error) {

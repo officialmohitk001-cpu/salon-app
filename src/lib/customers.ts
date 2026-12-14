@@ -8,7 +8,7 @@ export async function searchCustomers(supabase: Db, typed: string, limit: number
   const search = parseSearch(typed);
   let query = supabase
     .from("customers")
-    .select("id, name, phone, note")
+    .select("id, name, phone, note, consent_at")
     .is("erased_at", null)
     .order("name")
     .limit(limit);

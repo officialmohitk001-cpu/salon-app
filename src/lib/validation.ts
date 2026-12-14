@@ -35,6 +35,10 @@ export function normalizeIndianPhone(input: string): Result<string | null> {
   return match ? ok(`+91${match[1]}`) : fail("Please enter a 10-digit Indian mobile number.");
 }
 
+// Recorded with the date when the salon adds a customer and ticks the consent box (DPDP).
+export const CONSENT_PURPOSE = "Added by the salon with the customer's agreement: name and mobile number stored to manage bookings";
+export const CONSENT_REQUIRED = "Please tick the box to confirm the customer agreed.";
+
 // "+919876543210" -> "+91 98765 43210"
 export function formatPhone(phone: string): string {
   const match = phone.match(/^\+91(\d{5})(\d{5})$/);
