@@ -14,7 +14,7 @@ Create an account, set up a salon, then share its booking link from **Settings**
 **For the salon owner** (sign in with email and password)
 - **Salon setup:** salon name, branch, services (length and optional price in ₹), opening hours.
 - **Customers:** add, edit and live search by name or any part of the mobile number. A warning appears when two customers share a phone, which is common for families.
-- **New booking in under 30 seconds:** customer search or new customer inline, service buttons (the length fills in), Today/Tomorrow, 15-minute times in 12-hour format. **Clash warning** with "Book anyway".
+- **New booking in under 30 seconds:** customer search or new customer inline, service buttons (the length fills in), Today/Tomorrow, time buttons every 30 minutes (taken times marked "booked") in 12-hour format. **Clash warning** with "Book anyway".
 - **Today and upcoming:** the next 8 days grouped by day (Indian time), in time order.
 - **Move or cancel** with a confirm step. A **history** records every change ("Moved from 10:30 AM to 2:00 PM"), written by the database itself.
 - **WhatsApp confirmation:** one tap opens WhatsApp with a ready message (free click-to-chat link; the owner presses send).
@@ -22,7 +22,7 @@ Create an account, set up a salon, then share its booking link from **Settings**
 - **Install on phone:** add to the home screen; opens full screen like an app.
 
 **For customers** (no sign-in)
-- **Public booking page** per salon (`/book/<salon-link>`): pick a service, a day in the next 14 days, and a free time. Only free times inside opening hours are shown, never other customers' details.
+- **Public booking page** per salon (`/book/<salon-link>`): pick a service, a day in the next 7 days, and a free time (every 30 minutes). Only free times inside opening hours are shown, never other customers' details.
 - **Email confirmation:** the booking is confirmed only after the customer taps the link in the email. Unconfirmed requests are deleted after 30 minutes.
 
 ---
@@ -50,7 +50,7 @@ The rules are enforced **in the database**, not only hidden on screen.
 - **Every row belongs to one salon** (`account_id`). Row-Level Security on every table checks that the signed-in person is a member of that salon before any read or write.
 - **Links between tables include the salon,** so a booking in salon A can never point to a customer, service or branch of salon B.
 - **The public booking page cannot read any table.** It uses locked-down database functions that return only the salon name, services, opening hours and *busy times* (no names or phone numbers).
-- **Booking requests** are checked again in the database: valid service, 15-minute step, within 14 days, inside opening hours, still free (two people can't take the same time), and spam caps (10 waiting per salon, 20 per hour, 3 per phone or email per day).
+- **Booking requests** are checked again in the database: valid service, time step, within the booking window, inside opening hours, still free (two people can't take the same time), and spam caps (10 waiting per salon, 20 per hour, 3 per phone or email per day).
 - **Email confirmation links** hold a long random secret, stored only as a SHA-256 hash. Each works once and expires after 30 minutes. Only the server may create requests, so the secret reaches the customer only by email.
 - **No personal data is kept before confirmation:** waiting requests live in a private table and are deleted every 10 minutes by a database job.
 - **Who created a booking and when** is set by the database and can't be faked.

@@ -2,9 +2,9 @@
 import { TIME_SLOTS, clashes, istDate, toUtc } from "./booking";
 import type { DayHours } from "./hours";
 
-export const DAYS_AHEAD = 14;
+export const DAYS_AHEAD = 7;
 
-// The next 14 Indian days with their weekday (0 = Sunday), starting today.
+// The next 7 Indian days with their weekday (0 = Sunday), starting today.
 export function bookingDays(now = new Date()): { date: string; weekday: number }[] {
   return Array.from({ length: DAYS_AHEAD }, (_, i) => {
     const date = istDate(i, now);
@@ -12,7 +12,7 @@ export function bookingDays(now = new Date()): { date: string; weekday: number }
   });
 }
 
-// Every 15-minute start time on that day where the whole service fits inside opening hours,
+// Every 30-minute start time on that day where the whole service fits inside opening hours,
 // starts in the future and overlaps no busy booking.
 export function freeTimes(input: {
   date: string;

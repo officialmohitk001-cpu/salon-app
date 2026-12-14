@@ -32,7 +32,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   const cancelled = booking.status === "cancelled";
   const startHhmm = new Date(booking.starts_at).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
   const length = (new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime()) / 60_000;
-  // Keep the booking's current time in the list even if it isn't on a 15-minute step.
+  // Keep the booking's current time in the list even if it isn't on a 30-minute step (older bookings).
   const slots = TIME_SLOTS.includes(startHhmm) ? TIME_SLOTS : [...TIME_SLOTS, startHhmm].sort();
 
   return (

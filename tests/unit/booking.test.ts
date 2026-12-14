@@ -33,10 +33,11 @@ describe("dates and times", () => {
     expect(formatTime("22:45")).toBe("10:45 PM");
   });
 
-  test("time slots: 6:00 AM to 10:45 PM every 15 minutes", () => {
+  test("time slots: 6:00 AM to 10:30 PM every 30 minutes", () => {
     expect(TIME_SLOTS[0]).toBe("06:00");
-    expect(TIME_SLOTS[1]).toBe("06:15");
-    expect(TIME_SLOTS.at(-1)).toBe("22:45");
+    expect(TIME_SLOTS[1]).toBe("06:30");
+    expect(TIME_SLOTS.at(-1)).toBe("22:30");
+    expect(TIME_SLOTS).toHaveLength(34);
   });
 
   test("Indian time round-trips through stored UTC", () => {
@@ -163,14 +164,14 @@ test("parseWhen checks date, time and length without customer or service", () =>
   expect(parseWhen({ date: "2026-12-15", time: "", lengthMinutes: "45", note: "" }, "2026-12-14").ok).toBe(false);
 });
 describe("time buttons", () => {
-  test("groups 6:00 AM to 10:45 PM into morning, afternoon and evening", () => {
+  test("groups 6:00 AM to 10:30 PM into morning, afternoon and evening", () => {
     const groups = timeGroups();
     expect(groups.map((g) => [g.label, g.times[0], g.times.at(-1)])).toEqual([
-      ["Morning", "06:00", "11:45"],
-      ["Afternoon", "12:00", "16:45"],
-      ["Evening", "17:00", "22:45"],
+      ["Morning", "06:00", "11:30"],
+      ["Afternoon", "12:00", "16:30"],
+      ["Evening", "17:00", "22:30"],
     ]);
-    expect(groups.flatMap((g) => g.times)).toHaveLength(68);
+    expect(groups.flatMap((g) => g.times)).toHaveLength(34);
   });
 
   test("marks times that would overlap a booking, using the service length", () => {

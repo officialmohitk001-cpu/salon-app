@@ -1,5 +1,5 @@
 // Opening hours: one entry per open weekday (0 = Sunday ... 6 = Saturday). Closed days have no entry.
-import { TIME_SLOTS } from "./booking";
+import { everyMinutes } from "./booking";
 import type { Result } from "./validation";
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -9,8 +9,9 @@ export type DayHours = { weekday: number; opens: string; closes: string };
 // Suggested hours before the owner saves any: Monday to Saturday, 10:00 AM to 8:00 PM.
 export const DEFAULT_HOURS: DayHours[] = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: "10:00", closes: "20:00" }));
 
-export const OPENING_TIMES = TIME_SLOTS;
-export const CLOSING_TIMES = [...TIME_SLOTS.slice(1), "23:00"];
+// Opening hours can still be set to the quarter hour (e.g. 10:15 AM); only booking times are every 30 minutes.
+export const OPENING_TIMES = everyMinutes(15);
+export const CLOSING_TIMES = [...OPENING_TIMES.slice(1), "23:00"];
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 

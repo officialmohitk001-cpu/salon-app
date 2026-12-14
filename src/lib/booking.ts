@@ -21,11 +21,16 @@ export function formatTime(hhmm: string): string {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-// Every 15 minutes from 6:00 AM to 10:45 PM.
-export const TIME_SLOTS = Array.from({ length: (23 - 6) * 4 }, (_, i) => {
-  const minutes = 6 * 60 + i * 15;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
+// Booking start times: every 30 minutes from 6:00 AM to 10:30 PM.
+export const TIME_SLOTS = everyMinutes(30);
+
+// "06:00", then every step minutes, up to (not including) 11:00 PM.
+export function everyMinutes(step: number): string[] {
+  return Array.from({ length: ((23 - 6) * 60) / step }, (_, i) => {
+    const minutes = 6 * 60 + i * step;
+    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  });
+}
 
 // Indian date + time -> stored UTC time.
 export function toUtc(isoDate: string, hhmm: string): Date {
