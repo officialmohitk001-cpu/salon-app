@@ -74,12 +74,15 @@ export default async function Home() {
       {days.length === 0 && <p className="text-zinc-600">Nothing booked for the next 7 days either.</p>}
 
       <div className="mt-auto flex flex-col gap-3 pt-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-2">
           <Link href="/customers" className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 font-medium">
             Customers
           </Link>
           <Link href="/services" className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 font-medium">
             Services
+          </Link>
+          <Link href="/settings" className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 font-medium">
+            Settings
           </Link>
         </div>
         <form action={signOut}>

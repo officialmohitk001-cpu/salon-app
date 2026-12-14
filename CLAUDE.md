@@ -26,7 +26,7 @@
 
 ## 4. Users and roles
 - **Salon owner:** Sees and manages only her own salon: branch, services, customers, bookings.
-- **End customer:** No login and no access.
+- **End customer:** No login. Can use the salon's public booking page only: sees services and free times (never other customers' details), books with name, phone and email, and confirms by email.
 - **App admin (me):** No admin screen in Version 1. Do not open real customer data unless a salon asks for help.
 - **Staff (later):** Only their branch's bookings and the customer name and phone needed for them. No exports, deletion or settings.
 - Permissions must be enforced in the database, not only hidden on screen.
@@ -43,8 +43,10 @@
 9. **Consent and deletion:** *Done when:* consent is saved with a date, and a customer's personal details can be erased.
 10. **Install on phone:** *Done when:* the app opens from a home screen icon.
 
+**Added 14/12/2026 (built before step 8, see PLAN.md section 5):** **Online booking by customers:** opening hours, public booking page, email confirmation. *Done when:* a customer books on the public page, confirms by email, and the booking appears in the owner's list marked Online.
+
 ## 6. Later (do NOT build until I ask)
-Staff logins, multi-branch screens, online booking by customers, automatic reminders, payments, billing/GST, offline mode, reports, inventory, loyalty, marketing messages, other languages, app store apps, AI features.
+Staff logins, multi-branch screens, automatic reminders, payments, billing/GST, offline mode, reports, inventory, loyalty, marketing messages, other languages, app store apps, AI features.
 
 ## 7. Data and security rules
 - Every record has account_id, plus branch_id where relevant (the account record uses its own id).

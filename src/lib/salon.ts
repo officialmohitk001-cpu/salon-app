@@ -16,7 +16,7 @@ export async function requireSalon() {
   const { supabase, userId } = await requireUser();
   const { data: salon, error } = await supabase
     .from("accounts")
-    .select("id, name, branches(id, name, phone)")
+    .select("id, name, slug, branches(id, name, phone)")
     .limit(1)
     .maybeSingle();
   if (error) throw new Error("Could not load your salon.", { cause: error });

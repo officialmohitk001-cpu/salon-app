@@ -28,11 +28,14 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Step 3, customers (13/12/2026): customers page with live search by name or any part of the phone number, add (name, mobile, note), edit, shared-phone warning (still saves; families share phones). No database change. Setup page now has Sign out. Unit tests: 39. Privacy checks: 36. Tested in the browser. Phone check passed (13/12/2026).
 - Step 4, new booking (14/12/2026): one screen with customer search or new customer inline, service buttons (length fills in), Today/Tomorrow/date, 15-minute time list in 12-hour style, length, note. Clash warning with Book anyway (back-to-back is not a clash). Confirmation is read back from the database. No database change. Unit tests: 55. Privacy checks: 37 (added: cannot book with another salon's service or branch). Browser test: a booking took 22 seconds with slow automated clicks. Phone check passed (14/12/2026).
 - Step 5, today and upcoming (14/12/2026): home page lists bookings for today and the next 7 days, grouped under each Indian day (Today / Tomorrow / weekday DD/MM/YYYY) in time order; cancelled hidden; empty-day messages. No database change. Unit tests: 58 (incl. 12:15 AM belongs to the right day). Browser test with mixed-order, past-midnight, cancelled and 8-days-ahead fake bookings. Phone check passed (14/12/2026).
-- Step 6, change or cancel (14/12/2026): tap a booking to open it; move date/time/length/note with the same clash warning (Save anyway); cancel with a confirm step; history in plain words (booked, moved from/to, cancelled) read from the database's own record. Shared clash check for new and moved bookings. No database change. Unit tests: 64. Privacy checks: 38 (added: cannot move another salon's booking). Unknown or other salon's booking shows 404.
+- Step 6, change or cancel (14/12/2026): tap a booking to open it; move date/time/length/note with the same clash warning (Save anyway); cancel with a confirm step; history in plain words (booked, moved from/to, cancelled) read from the database's own record. Shared clash check for new and moved bookings. No database change. Unit tests: 64. Privacy checks: 38 (added: cannot move another salon's booking). Unknown or other salon's booking shows 404. Phone check passed (14/12/2026).
+- Online booking plan approved (14/12/2026): customers book on a public page and confirm by email; built in Parts A, B, C before WhatsApp (see PLAN.md section 5). CLAUDE.md sections 4, 5 and 6 updated to match.
+- Online booking Part A, opening hours and link (14/12/2026): migrations `0006_online_booking_setup.sql` (link name set by the database, opening hours table with privacy rules, customer email, booking source, "pending" status) and `0007_slug_trigger_definer.sql` (fix found by the privacy test). Settings page: opening hours per weekday (untick = closed, suggested hours until saved) and the salon's booking link with Copy. Unit tests: 69. Privacy checks: 43 (hours of another salon can't be read or changed; owners can't change the link name).
 
 ## Next
-- Check Step 6 online on the phone
-- Step 7 plan: WhatsApp confirmation message
+- Check Part A online on the phone
+- Online booking Part B: public booking page
+- Then Part C (email confirmation), then WhatsApp, consent and deletion, install on phone
 
 ## Settings changed by clicking (not in migrations)
 - TEST Supabase: Authentication > Email > "Confirm email" is OFF (13/12/2026).

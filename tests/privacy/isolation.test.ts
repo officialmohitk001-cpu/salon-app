@@ -12,7 +12,16 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, noSession);
 const visitor = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
 
-const TABLES = ["accounts", "account_members", "branches", "services", "customers", "bookings", "booking_history"] as const;
+const TABLES = [
+  "accounts",
+  "account_members",
+  "branches",
+  "branch_hours",
+  "services",
+  "customers",
+  "bookings",
+  "booking_history",
+] as const;
 
 type Salon = {
   userId: string;
@@ -40,6 +49,9 @@ async function createSalon(label: string): Promise<Salon> {
   const account = await must(admin.from("accounts").insert({ name: `Test Salon ${label}` }).select().single());
   await must(admin.from("account_members").insert({ account_id: account.id, user_id: userId }));
   const branch = await must(admin.from("branches").insert({ account_id: account.id, name: "Main" }).select().single());
+  await must(
+    admin.from("branch_hours").insert({ account_id: account.id, branch_id: branch.id, weekday: 1, opens: "10:00", closes: "19:00" }),
+  );
   const service = await must(
     admin.from("services").insert({ account_id: account.id, name: "Haircut", length_minutes: 30 }).select().single(),
   );
@@ -178,6 +190,23 @@ describe("salon A cannot change salon B", () => {
     };
     expect((await A.client.from("bookings").insert({ ...base, service_id: B.serviceId })).error).not.toBeNull();
     expect((await A.client.from("bookings").insert({ ...base, branch_id: B.branchId })).error).not.toBeNull();
+  });
+
+  test("cannot add, change or delete B's opening hours", async () => {
+    const { error } = await A.client
+      .from("branch_hours")
+      .insert({ account_id: B.accountId, branch_id: B.branchId, weekday: 2, opens: "09:00", closes: "18:00" });
+    expect(error).not.toBeNull();
+    await A.client.from("branch_hours").update({ opens: "06:00" }).eq("branch_id", B.branchId);
+    await A.client.from("branch_hours").delete().eq("branch_id", B.branchId);
+    const hours = await must(admin.from("branch_hours").select("weekday, opens").eq("branch_id", B.branchId));
+    expect(hours).toEqual([{ weekday: 1, opens: "10:00:00" }]);
+  });
+
+  test("the public link name is set by the database and owners cannot change it", async () => {
+    await A.client.from("accounts").update({ slug: "stolen-link" }).eq("id", A.accountId);
+    const account = await must(admin.from("accounts").select("slug").eq("id", A.accountId).single());
+    expect(account.slug).toMatch(/^test-salon-a-[0-9a-f]{6}$/);
   });
 
   test("cannot join B as a member", async () => {

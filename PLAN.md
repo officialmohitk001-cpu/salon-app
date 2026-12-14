@@ -66,3 +66,37 @@ Other details:
 5. **Legal.** The salon collects its customers' data and you store it. You need a privacy notice and terms. Get legal advice under the DPDP Act before selling.
 6. **The old build's extras** (GST, billing, staff) stay parked until you ask, as CLAUDE.md says.
 7. **New tools for Step 0** (I'll confirm each at the time): Supabase's connection library (talks to the database) and the Supabase command-line tool (runs the numbered database-change files). I'll use npm, which is already installed, instead of the old pnpm.
+
+## 5. Online booking by customers (draft, 14/12/2026, waiting for your "yes")
+
+Moved in from the "Later" list at your request. Customers book themselves on a public page and confirm by email. Built in 3 parts, each with its own test, phone check and save. WhatsApp (step 7) waits until after.
+
+### Part A: Opening hours and your public link
+- **You can:** set opening hours for each day of the week (or "closed"), and copy your salon's public booking link, e.g. `.../book/glow-salon`.
+- **Database change `0006`:** opening hours table (salon, branch, weekday, opens, closes); a unique link name for each salon; customers get an email field; bookings get "source" (you or online) and a new status "waiting" (not yet confirmed by email).
+- **Tests:** privacy: one salon can't see or change another's hours. Unit: opening-hours checks.
+
+### Part B: The public booking page (no sign-in)
+- **Customer can:** open your link, pick a service, a day in the next 14 days, and a free time; then enter name, mobile, email and tick consent ("Your details are used only to manage your bookings at Glow Salon").
+- **Free times** are worked out from opening hours, the service length and existing bookings. Times in the past are never offered.
+- **Privacy:** the page never reads the tables directly. Two locked-down database actions give it only what it needs: salon name, services, and busy time ranges, never names or phone numbers. A third action saves the request: it re-checks that the time is still free and stores the booking as "waiting".
+- **Spam protection:** at most 3 online bookings per email or phone per day at one salon; a hidden trap field that only bots fill in; waiting bookings expire after 30 minutes and free the time again.
+- **Tests:** unit: free-time calculation (opening hours, lengths, clashes, past times, midnight). Privacy: a visitor still can't read any table; the public actions return no names or phones; spam limits work.
+
+### Part C: Email confirmation
+- **Customer gets** an email: "Confirm your booking at Glow Salon: Haircut, Mon 15/12/2026, 10:30 AM" with a **Confirm my booking** button. Tapping it shows "Booking confirmed".
+- **You see** confirmed online bookings in your list, marked **Online**. Waiting ones show as "Waiting for email" and disappear if not confirmed in 30 minutes.
+- **The confirm link** holds a long random secret. Only a scrambled copy is stored, so even the database can't be used to make a working link. Each link works once and expires.
+- **Email service:** Resend (free: 3,000 emails/month), called directly, with no new library. Until you buy a domain, it can only send to your own email address.
+- **Tests:** privacy: a wrong, used or expired link confirms nothing. Browser: full flow using your own email.
+
+### What you'll need to do
+1. Create a Resend account and paste its key into `.env.local` and Vercel (I'll guide you click by click). This key is secret, so it is only used on the server.
+2. Turn off Vercel's login wall for the `dev` version. Otherwise customers would see a Vercel login instead of your booking page. This version only has TEST data.
+
+### Risks
+- **The page is open to anyone on the internet.** The limits stop casual spam, not a determined attacker. Fake requests expire after 30 minutes.
+- **The email check proves the email is real, not the phone number.**
+- **Without a domain (about ₹800–1,000 a year), only your own email gets messages.** That's fine for building and the college demo.
+- **Bookings you make yourself can still be outside opening hours.** That's on purpose, for special cases.
+- **CLAUDE.md sections 4 and 6 change.** Customers get a public page, and online booking moves out of "Later". I'll update them when we start.
