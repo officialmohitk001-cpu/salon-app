@@ -15,7 +15,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   // Privacy rules return nothing for another salon's booking, so it shows as "not found".
   const { data: booking, error } = await supabase
     .from("bookings")
-    .select("id, starts_at, ends_at, note, status, source, customers(name, phone, email, erased_at), services(name)")
+    .select("id, starts_at, ends_at, note, status, source, customers(id, name, phone, email, erased_at), services(name)")
     .eq("id", id)
     .maybeSingle();
   if (error && error.code !== "22P02") throw new Error("Could not load the booking.", { cause: error });
@@ -27,7 +27,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
     .eq("booking_id", id)
     .order("changed_at");
 
-  const customer = booking.customers as unknown as { name: string; phone: string | null; email: string | null; erased_at: string | null } | null;
+  const customer = booking.customers as unknown as { id: string; name: string; phone: string | null; email: string | null; erased_at: string | null } | null;
   const service = booking.services as unknown as { name: string } | null;
   const cancelled = booking.status === "cancelled";
   const active = booking.status === "booked";
@@ -43,18 +43,35 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
       <Link href="/" className="inline-flex min-h-12 items-center text-zinc-700 underline">
         ← Bookings
       </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{customer?.name ?? "Customer"}</h1>
-        {customer?.phone && <p className="text-zinc-700">{formatPhone(customer.phone)}</p>}
-        {customer?.email && <p className="text-zinc-700">{customer.email}</p>}
-        <p className="mt-2">
-          {service?.name ?? "Service"} · {showDate(booking.starts_at)}, {showTime(booking.starts_at)}–{showTime(booking.ends_at)}
-        </p>
-        {booking.note && <p className="text-zinc-600">{booking.note}</p>}
-        {cancelled && <p className="mt-2 inline-block rounded bg-red-50 px-2 py-1 font-medium text-red-800">Cancelled</p>}
-        {booking.status === "done" && <p className="mt-2 inline-block rounded bg-green-50 px-2 py-1 font-medium text-green-800">✓ Came</p>}
-        {booking.status === "no_show" && <p className="mt-2 inline-block rounded bg-red-50 px-2 py-1 font-medium text-red-800">✗ Didn&apos;t come</p>}
-        {booking.source === "online" && <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-1 text-blue-900">Booked online</p>}
+      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
+        <div>
+          <p className="text-sm font-medium text-zinc-600">{showDate(booking.starts_at)}</p>
+          <h1 className="text-2xl font-semibold">
+            {showTime(booking.starts_at)} <span className="text-lg font-normal text-zinc-600">to {showTime(booking.ends_at)}</span>
+          </h1>
+          <p className="text-lg">{service?.name ?? "Service"}</p>
+          {booking.note && <p className="text-zinc-600">{booking.note}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {cancelled && <span className="rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-800">Cancelled</span>}
+          {booking.status === "done" && <span className="rounded bg-green-50 px-2 py-1 text-sm font-medium text-green-800">✓ Came</span>}
+          {booking.status === "no_show" && <span className="rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-800">✗ Didn&apos;t come</span>}
+          {booking.source === "online" && <span className="rounded bg-blue-50 px-2 py-1 text-sm text-blue-900">Booked online</span>}
+        </div>
+        <div className="border-t border-zinc-100 pt-3">
+          {customer && !customer.erased_at ? (
+            <Link href={`/customers/${customer.id}`} className="flex min-h-12 items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{customer.name}</span>
+                {customer.phone && <span className="block text-zinc-700">{formatPhone(customer.phone)}</span>}
+                {customer.email && <span className="block truncate text-sm text-zinc-700">{customer.email}</span>}
+              </span>
+              <span className="shrink-0 text-sm font-medium text-brand">History ›</span>
+            </Link>
+          ) : (
+            <p className="font-medium">{customer?.name ?? "Customer"}</p>
+          )}
+        </div>
       </div>
 
       {(active || marked) && started && (
@@ -85,8 +102,12 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
       )}
 
       {active && (
-        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
-          <h2 className="text-lg font-semibold">Move or change</h2>
+        <details className="group rounded-xl border border-zinc-200 bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold">
+            Move or change time
+            <span aria-hidden className="text-zinc-500 transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="px-4 pb-4">
           <ActionForm action={moveBooking} submitLabel="Save changes">
             <input type="hidden" name="id" value={booking.id} />
             <Field label="Date" name="date" type="date" defaultValue={istDay(booking.starts_at)} required />
@@ -108,7 +129,8 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
             <Field label="Length (minutes)" name="lengthMinutes" type="number" inputMode="numeric" min={5} max={600} defaultValue={length} required />
             <Field label="Note (optional)" name="note" maxLength={500} defaultValue={booking.note ?? ""} />
           </ActionForm>
-        </section>
+          </div>
+        </details>
       )}
       {active && <ConfirmButton id={booking.id} action={cancelBooking} label="Cancel booking" question="Cancel this booking?" yesLabel="Yes, cancel" pendingLabel="Cancelling…" noLabel="No, keep it" />}
 

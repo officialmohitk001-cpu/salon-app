@@ -53,7 +53,10 @@ Purpose: college project submission (not a commercial product), so free plans ar
 
 ## Next
 - Final-submission mode (from 14/12/2026): the user sends small changes one at a time. Small changes: build, test at phone size, then ask. Bigger or database changes: short plan first, wait for "yes". Save and push only after the user says so.
-- Next: feature batch Part 5 (Morning / Afternoon / Evening on the customer page). Waiting for the user's phone check of Parts 1-4.
+- Part 5 (14/12/2026): customer booking page groups free times under Morning / Afternoon / Evening (same grouping as the owner's New booking). No database change. Browser test at phone size as a visitor.
+- Part 6, UI polish (14/12/2026): bookings list shows amber "Mark visit" on started bookings not yet marked; Customers: "+ Add a customer" folds at the top (open when there are none), each card has an initial badge and opens the visit history, "Edit details" folds below it; booking page: summary card with large time, service, status tags and the customer with "History ›", "Move or change time" folds away. No database change. Browser test at phone size.
+- Parts 1-4 saved and pushed as 1c0c568 (14/12/2026); Vercel dev build passed.
+- Next: feature batch Part 7 (customers cancel or change their own booking; migration 0015, also counts "came" as busy online). Short plan already approved; waiting for the user's phone check of Parts 5-6.
 - Waiting for the user's phone check of submission change 3 (logo, contact switches, break, holidays, 1-hour notice).
 - Before submission: final pass over README, demo link, and repository visibility (GitHub repo is private; examiners need access or a public repo).
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.

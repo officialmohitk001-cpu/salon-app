@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useRef, useState } from "react";
 import { Field } from "@/components/action-form";
-import { formatDate, formatTime } from "@/lib/booking";
+import { formatDate, formatTime, timeGroups } from "@/lib/booking";
 import { formatRupees } from "@/lib/validation";
 import { getFreeTimes, requestBooking, type PublicService } from "./actions";
 
@@ -116,15 +116,19 @@ export function BookingRequestForm({ slug, salonName, services, days }: { slug: 
         {times === "loading" && <p className="text-zinc-600">Finding free times…</p>}
         {times === "error" && <p className="text-red-800">Couldn&apos;t load free times. Please check your internet and pick the day again.</p>}
         {Array.isArray(times) && times.length === 0 && <p className="text-zinc-600">No free times on this day. Please try another day.</p>}
-        {Array.isArray(times) && times.length > 0 && (
-          <div className="grid grid-cols-3 gap-2">
-            {times.map((t) => (
-              <button key={t} type="button" onClick={() => setTime(t)} className={time === t ? chipOn : chipOff}>
-                {formatTime(t)}
-              </button>
-            ))}
-          </div>
-        )}
+        {Array.isArray(times) &&
+          timeGroups(times).map((group) => (
+            <div key={group.label} className="flex flex-col gap-2">
+              <p className="text-sm font-medium text-zinc-600">{group.label}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {group.times.map((t) => (
+                  <button key={t} type="button" onClick={() => setTime(t)} className={time === t ? chipOn : chipOff}>
+                    {formatTime(t)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">

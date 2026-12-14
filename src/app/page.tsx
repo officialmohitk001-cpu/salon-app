@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dayLabel, groupByDay, istDate, showTime, toUtc } from "@/lib/booking";
+import { dayLabel, groupByDay, hasStarted, istDate, showTime, toUtc } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
 import { DayView } from "./day-view";
 
@@ -102,6 +102,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 font-medium">
                         <span className="truncate">{b.customers?.name ?? "Customer"}</span>
+                        {b.status === "booked" && hasStarted(b.starts_at) && (
+                          <span className="rounded bg-amber-50 px-2 text-xs font-medium text-amber-900">Mark visit</span>
+                        )}
                         {b.status === "done" && <span className="rounded bg-green-50 px-2 text-xs font-medium text-green-800">✓ Came</span>}
                         {b.status === "no_show" && <span className="rounded bg-red-50 px-2 text-xs font-medium text-red-800">✗ Didn&apos;t come</span>}
                         {b.source === "online" && (
