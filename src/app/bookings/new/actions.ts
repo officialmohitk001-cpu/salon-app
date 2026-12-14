@@ -33,7 +33,7 @@ export async function dayInfo(date: string): Promise<DayInfo> {
   const from = new Date(toUtc(date, "00:00").getTime() - 600 * 60_000).toISOString();
   const to = toUtc(date, "23:59").toISOString();
   const [booked, held, dayOff] = await Promise.all([
-    supabase.from("bookings").select("starts_at, ends_at").eq("branch_id", branch.id).eq("status", "booked").gt("starts_at", from).lt("starts_at", to),
+    supabase.from("bookings").select("starts_at, ends_at").eq("branch_id", branch.id).in("status", ["booked", "done"]).gt("starts_at", from).lt("starts_at", to),
     supabase.rpc("held_times", { from_time: from, to_time: to }),
     supabase.from("closed_dates").select("note").eq("branch_id", branch.id).eq("day", date).maybeSingle(),
   ]);
@@ -61,7 +61,7 @@ export async function createBooking(_: FormState, form: FormData): Promise<FormS
 
   const newCustomer = input.customerId
     ? null
-    : parseCustomer({ name: input.newCustomerName, phone: field(form, "newCustomerPhone"), note: "" });
+    : parseCustomer({ name: input.newCustomerName, phone: field(form, "newCustomerPhone"), email: field(form, "newCustomerEmail"), note: "" });
   if (newCustomer && !newCustomer.ok) return { error: newCustomer.error };
   if (newCustomer && field(form, "newCustomerConsent") !== "on") return { error: CONSENT_REQUIRED };
 

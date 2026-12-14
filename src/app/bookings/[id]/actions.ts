@@ -72,3 +72,26 @@ export async function cancelBooking(_: FormState, form: FormData): Promise<FormS
   revalidatePath(`/bookings/${booking.id}`);
   return { message: "Booking cancelled." };
 }
+
+const VISIT_MARKS: Record<string, string> = { done: "Marked as came.", no_show: "Marked as didn't come.", booked: "Mark removed." };
+
+// Came / didn't come, or undo. Only once the booking time has started, and never for cancelled bookings.
+export async function markVisit(_: FormState, form: FormData): Promise<FormState> {
+  const status = field(form, "status");
+  if (!(status in VISIT_MARKS)) return { error: "Please try again." };
+  const { supabase } = await requireSalon();
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ status })
+    .eq("id", field(form, "id"))
+    .in("status", ["booked", "done", "no_show"])
+    .lte("starts_at", new Date().toISOString())
+    .select("id");
+  if (error || !data?.length) {
+    if (error) console.error("markVisit failed", error.code);
+    return { error: "Could not save. The booking may not have started yet, or it was cancelled." };
+  }
+  revalidatePath("/");
+  revalidatePath(`/bookings/${data[0].id}`);
+  return { message: VISIT_MARKS[status] };
+}

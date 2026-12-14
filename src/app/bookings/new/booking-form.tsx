@@ -14,9 +14,9 @@ const chip = "flex min-h-12 items-center rounded-lg border px-4 font-medium";
 const chipOn = `${chip} border-brand bg-brand text-white`;
 const chipOff = `${chip} border-zinc-300 bg-white text-zinc-900`;
 
-export function BookingForm({ services, today, tomorrow }: { services: Service[]; today: string; tomorrow: string }) {
+export function BookingForm({ services, today, tomorrow, initialCustomer = null }: { services: Service[]; today: string; tomorrow: string; initialCustomer?: Customer | null }) {
   const [state, formAction, pending] = useActionState(createBooking, undefined);
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(initialCustomer);
   const [newCustomer, setNewCustomer] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Customer[] | null>(null);
@@ -79,11 +79,12 @@ export function BookingForm({ services, today, tomorrow }: { services: Service[]
           </div>
         ) : newCustomer ? (
           <>
-            <Field label="New customer's name" name="newCustomerName" defaultValue={/\d/.test(query) ? "" : query} maxLength={100} required autoComplete="off" />
+            <Field label="New customer's name" name="newCustomerName" defaultValue={/\d|@/.test(query) ? "" : query} maxLength={100} required autoComplete="off" />
             <Field label="Mobile number (optional)" name="newCustomerPhone" type="tel" inputMode="tel" defaultValue={/\d/.test(query) ? query : ""} autoComplete="off" />
+            <Field label="Email (optional)" name="newCustomerEmail" type="email" inputMode="email" defaultValue={query.includes("@") ? query : ""} autoComplete="off" maxLength={254} />
             <label className="flex items-start gap-3">
               <input type="checkbox" name="newCustomerConsent" required className="mt-1 h-6 w-6 shrink-0" />
-              <span>The customer agreed that the salon stores their name and mobile number to manage bookings.</span>
+              <span>The customer agreed that the salon stores their name, mobile number and email to manage bookings.</span>
             </label>
             <button type="button" className="min-h-12 self-start underline" onClick={() => setNewCustomer(false)}>
               Pick a saved customer instead

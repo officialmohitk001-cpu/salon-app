@@ -6,7 +6,7 @@ import { requireSalon } from "@/lib/salon";
 import { CONSENT_PURPOSE, CONSENT_REQUIRED, field, formatPhone, parseCustomer } from "@/lib/validation";
 
 function readCustomer(form: FormData) {
-  return parseCustomer({ name: field(form, "name"), phone: field(form, "phone"), note: field(form, "note") });
+  return parseCustomer({ name: field(form, "name"), phone: field(form, "phone"), email: field(form, "email"), note: field(form, "note") });
 }
 
 type Db = Awaited<ReturnType<typeof requireSalon>>["supabase"];

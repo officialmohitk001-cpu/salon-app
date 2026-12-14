@@ -13,7 +13,7 @@ export function SearchBox({ initial }: { initial: string }) {
 
   return (
     <label className="flex flex-col gap-1">
-      <span className="font-medium">Search by name or phone</span>
+      <span className="font-medium">Search by name, phone or email</span>
       <input
         type="search"
         defaultValue={initial}

@@ -44,12 +44,21 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Submission change 2 (14/12/2026): new gear icon for Settings; Settings is a short list of rows that open on tap (Salon profile, Opening hours, Services, Online booking link); opening hours compact (one row per day); new Salon profile to edit salon name, address and phone (booking link unchanged). No database change. Unit tests: 87.
 - Submission change 3 (14/12/2026): salon logo (phone shrinks it to a small square before upload; shown on the customer page), address and Call button on the customer page, one daily break (customers can't book in it; owner sees "break" marks), holidays / days off (customer page shows "Closed"; owner gets a notice but can still book), 1-hour minimum notice for online bookings. Migration `0013_logo_breaks_holidays.sql` (logo storage only the owner can change, break columns, closed_dates table with privacy rules, public info and request checks updated). Forms now send with method=post so typed details never go into the web address if tapped before the page loads. Unit tests: 91. Privacy checks: 78. All parts tested in the browser at phone size. Plus migration `0014_contact_switches.sql`: owner switches in Salon profile for showing the address and the Call button; when off, that detail is not sent to visitors at all. Privacy checks: 79. Saved and pushed as 3113022.
 
+- Feature batch approved (14/12/2026), 7 parts: 1 customer email, 2 came/no-show, 3 customer history, 4 day calendar, 5 Morning/Afternoon/Evening on the customer page, 6 UI polish, 7 customers cancel/change their own booking (database change, built last).
+- Part 1, customer email (14/12/2026): optional Email box when adding or editing a customer (Customers page and inline in New booking); checked on the server and saved in lower case; shown on customer cards; search with @ looks up email. Consent wording now names email. No database change (column existed since 0006). Unit tests: 93. Privacy checks: 79. Browser test at phone size.
+
+- Part 2, came / didn't come (14/12/2026): once a booking's time has started, its page shows "Did they come?" with Came / Didn't come; then "Undo mark". The server refuses before the start time and for cancelled bookings. Green "Came" / red "Didn't come" labels on the bookings list and booking page; history says "Marked as came" / "Marked as didn't come" / "Visit mark removed". Marked bookings can't be moved, cancelled or sent on WhatsApp (undo first). No database change. Browser test at phone size.
+- Part 3, customer history (14/12/2026): page `/customers/<id>` ("Visit history" button on each customer card): call link, email, note, last visit, totals (Came / Didn't come / Upcoming), every booking newest first with Came / Didn't come / Cancelled / Upcoming / Not marked. "+ New booking for <name>" opens New booking with the customer picked. Another salon's or erased customer shows 404. No database change. Browser test at phone size.
+- Part 4, day calendar (14/12/2026): List / Day switch on Bookings. Day view: timeline over opening hours (stretched to fit bookings), closed time shaded, break striped, bookings as blocks sized by length (purple / blue Online / green Came / red crossed-out Didn't come / amber dashed Time held), overlaps side by side, red now-line today, "Quiet / Busy / Packed day" bar with booked time and % of open time (overlaps once, break and no-shows excluded), ‹ › or swipe for other days, opens scrolled to the current time; suggested hours with a Settings link until hours are saved. New `src/lib/calendar.ts` with unit tests. Also: a booking marked "Came" still counts as busy in owner clash warnings and New booking time buttons (it can be marked mid-appointment). No database change, no library. Unit tests: 101. Privacy checks: 79. Browser test at phone size.
+
 ## Next
 - Final-submission mode (from 14/12/2026): the user sends small changes one at a time. Small changes: build, test at phone size, then ask. Bigger or database changes: short plan first, wait for "yes". Save and push only after the user says so.
+- Next: feature batch Part 5 (Morning / Afternoon / Evening on the customer page). Waiting for the user's phone check of Parts 1-4.
 - Waiting for the user's phone check of submission change 3 (logo, contact switches, break, holidays, 1-hour notice).
 - Before submission: final pass over README, demo link, and repository visibility (GitHub repo is private; examiners need access or a public repo).
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
+- To fix in Part 7's migration: the public booking page and online requests count only "booked" as busy, so the rest of a long booking marked "Came" early could be booked online.
 - Owner's own bookings may still use any 30-minute time, including outside opening hours (on purpose).
 
 ## Settings changed by clicking (not in migrations)
@@ -65,6 +74,7 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Fixed: first Vercel build failed ("No Output Directory named public") because the project was imported from empty `main`; added vercel.json with framework nextjs.
 
 ## Lessons
+- Only one chat may work in this folder at a time. On 14/12/2026 a second chat saved older copies of files and erased Parts 3 and 4 (re-applied).
 - Windows PowerShell 5 adds an invisible marker (BOM) when saving UTF-8 files; write files with Node or `-Encoding ascii` instead.
 - `db:push` encodes symbols (@ / #) in the database password itself; no need to edit the address.
 - React form actions wipe what was typed after an error; ActionForm submits with onSubmit instead so typed values stay.

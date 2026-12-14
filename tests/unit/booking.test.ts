@@ -151,6 +151,11 @@ describe("history wording", () => {
   test("cancelled", () => {
     expect(historyText({ ...base, new_status: "cancelled" })).toBe("Cancelled");
   });
+  test("came, didn't come and undo", () => {
+    expect(historyText({ ...base, new_status: "done" })).toBe("Marked as came");
+    expect(historyText({ ...base, new_status: "no_show" })).toBe("Marked as didn't come");
+    expect(historyText({ ...base, old_status: "done" })).toBe("Visit mark removed");
+  });
   test("length changed", () => {
     expect(historyText({ ...base, new_ends_at: "2026-12-14T06:00:00+00:00" })).toBe("Length changed to 60 minutes");
   });
@@ -182,4 +187,19 @@ describe("time buttons", () => {
     expect(isBooked("2026-12-14", "11:00", 30, busy)).toBe(false);
     expect(isBooked("2026-12-14", "09:45", 60, busy)).toBe(true); // a longer service overlaps
   });
+});
+test("customer visit labels and totals", async () => {
+  const { visitLabel, visitSummary } = await import("../../src/lib/booking");
+  const now = Date.parse("2026-12-14T10:00:00Z");
+  const rows = [
+    { starts_at: "2026-12-01T05:00:00Z", status: "done" },
+    { starts_at: "2026-12-10T05:00:00Z", status: "done" },
+    { starts_at: "2026-12-12T05:00:00Z", status: "no_show" },
+    { starts_at: "2026-12-13T05:00:00Z", status: "cancelled" },
+    { starts_at: "2026-12-14T05:00:00Z", status: "booked" },
+    { starts_at: "2026-12-20T05:00:00Z", status: "booked" },
+  ];
+  expect(rows.map((r) => visitLabel(r, now))).toEqual(["Came", "Came", "Didn't come", "Cancelled", "Not marked", "Upcoming"]);
+  expect(visitSummary(rows, now)).toEqual({ came: 2, noShow: 1, cancelled: 1, upcoming: 1, lastVisit: "2026-12-10T05:00:00Z" });
+  expect(visitSummary([], now).lastVisit).toBeNull();
 });

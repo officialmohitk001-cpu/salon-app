@@ -17,7 +17,7 @@ export async function clashWarning(
     .from("bookings")
     .select("id, starts_at, ends_at, customers(name)")
     .eq("branch_id", branchId)
-    .eq("status", "booked")
+    .in("status", ["booked", "done"]) // "came" can be marked mid-appointment; the time is still taken
     .lt("starts_at", end.toISOString())
     .gt("starts_at", new Date(start.getTime() - MAX_LENGTH_MS).toISOString())
     .order("starts_at");

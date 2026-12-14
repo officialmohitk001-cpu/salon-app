@@ -5,7 +5,7 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 import { BookingForm } from "./booking-form";
 
 export default async function NewBookingPage({ searchParams }: PageProps<"/bookings/new">) {
-  const { done } = await searchParams;
+  const { done, customer } = await searchParams;
   const { supabase, salon } = await requireSalon();
 
   const { data: services, error } = await supabase
@@ -19,6 +19,11 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/booki
   const { data: booked } =
     typeof done === "string"
       ? await supabase.from("bookings").select("starts_at, customers(name, phone), services(name)").eq("id", done).maybeSingle()
+      : { data: null };
+  // Opened from a customer's page: start with that customer picked (privacy rules return nothing for another salon's).
+  const { data: picked } =
+    typeof customer === "string" && typeof done !== "string"
+      ? await supabase.from("customers").select("id, name, phone").eq("id", customer).is("erased_at", null).maybeSingle()
       : { data: null };
   const bookedCustomer = booked?.customers as unknown as { name: string; phone: string | null } | null;
   const bookedName = bookedCustomer?.name;
@@ -51,7 +56,7 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/booki
           </Link>
         </p>
       ) : (
-        <BookingForm key={typeof done === "string" ? done : "new"} services={services} today={istDate(0)} tomorrow={istDate(1)} />
+        <BookingForm key={typeof done === "string" ? done : "new"} services={services} today={istDate(0)} tomorrow={istDate(1)} initialCustomer={picked} />
       )}
     </main>
   );

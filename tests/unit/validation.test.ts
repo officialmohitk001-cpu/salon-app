@@ -85,13 +85,19 @@ describe("service", () => {
 
 describe("customer", () => {
   test("name required, phone and note optional", () => {
-    expect(parseCustomer({ name: "Priya", phone: "98765 43210", note: "" })).toEqual({
+    expect(parseCustomer({ name: "Priya", phone: "98765 43210", email: "", note: "" })).toEqual({
       ok: true,
-      value: { name: "Priya", phone: "+919876543210", note: null },
+      value: { name: "Priya", phone: "+919876543210", email: null, note: null },
     });
-    expect(parseCustomer({ name: "", phone: "", note: "" }).ok).toBe(false);
-    expect(parseCustomer({ name: "Priya", phone: "123", note: "" }).ok).toBe(false);
-    expect(parseCustomer({ name: "Priya", phone: "", note: "x".repeat(501) }).ok).toBe(false);
+    expect(parseCustomer({ name: "", phone: "", email: "", note: "" }).ok).toBe(false);
+    expect(parseCustomer({ name: "Priya", phone: "123", email: "", note: "" }).ok).toBe(false);
+    expect(parseCustomer({ name: "Priya", phone: "", email: "", note: "x".repeat(501) }).ok).toBe(false);
+  });
+
+  test("email optional, checked and lower-cased", () => {
+    const saved = parseCustomer({ name: "Priya", phone: "", email: " Priya@Example.COM ", note: "" });
+    expect(saved.ok && saved.value.email).toBe("priya@example.com");
+    expect(parseCustomer({ name: "Priya", phone: "", email: "priya@", note: "" }).ok).toBe(false);
   });
 
   test("formats phone for display", () => {
@@ -108,6 +114,7 @@ describe("search", () => {
     ["4321", { kind: "phone", digits: "4321" }],
     ["+91 98765-43210", { kind: "phone", digits: "919876543210" }],
     ["room 12", { kind: "name", text: "room 12" }],
+    ["Priya@Gm", { kind: "email", text: "priya@gm" }],
   ])("%j", (input, expected) => {
     expect(parseSearch(input)).toEqual(expected);
   });

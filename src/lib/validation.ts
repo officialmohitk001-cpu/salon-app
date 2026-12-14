@@ -45,23 +45,30 @@ export function formatPhone(phone: string): string {
   return match ? `+91 ${match[1]} ${match[2]}` : phone;
 }
 
-export function parseCustomer(input: { name: string; phone: string; note: string }) {
+export function parseCustomer(input: { name: string; phone: string; email: string; note: string }) {
   const customerName = name(input.name, "customer's name");
   if (!customerName.ok) return customerName;
   const phone = normalizeIndianPhone(input.phone);
   if (!phone.ok) return phone;
+  const email = input.email.trim().toLowerCase();
+  if (email && !isEmail(email)) return fail("Please enter a valid email, or leave it empty.");
   if (input.note.length > 500) return fail("The note is too long (500 letters at most).");
-  return ok({ name: customerName.value, phone: phone.value, note: input.note || null });
+  return ok({ name: customerName.value, phone: phone.value, email: email || null, note: input.note || null });
 }
 
-export type CustomerSearch = { kind: "phone"; digits: string } | { kind: "name"; text: string } | null;
+export type CustomerSearch =
+  | { kind: "phone"; digits: string }
+  | { kind: "email"; text: string }
+  | { kind: "name"; text: string }
+  | null;
 
-// Digits (spaces, dashes and + allowed) search the phone number; anything else searches the name.
+// Digits (spaces, dashes and + allowed) search the phone number; text with @ searches the email; anything else the name.
 export function parseSearch(input: string): CustomerSearch {
   const text = input.trim().slice(0, 100);
   if (!text) return null;
   const digits = text.replace(/[\s\-+()]/g, "");
-  return /^\d+$/.test(digits) ? { kind: "phone", digits } : { kind: "name", text };
+  if (/^\d+$/.test(digits)) return { kind: "phone", digits };
+  return text.includes("@") ? { kind: "email", text: text.toLowerCase() } : { kind: "name", text };
 }
 
 // Makes typed text safe inside a database "contains" search (% and _ are wildcards there).

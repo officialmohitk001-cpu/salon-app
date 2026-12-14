@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dayLabel, groupByDay, istDate, showTime, toUtc } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
+import { DayView } from "./day-view";
 
 const DAYS_SHOWN = 8; // today + next 7 days
 const MAX_ROWS = 500;
@@ -17,11 +18,37 @@ type Row = {
   services: { name: string } | null;
 };
 
-export default async function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const { view, date } = await searchParams;
   const { supabase, salon } = await requireSalon();
   const branch = salon.branches[0];
   const today = istDate(0);
   const tomorrow = istDate(1);
+
+  const header = (
+    <>
+      <div>
+        <h1 className="text-2xl font-semibold">{salon.name}</h1>
+        {branch && <p className="text-zinc-600">{branch.name} branch</p>}
+      </div>
+      <Link
+        href="/bookings/new"
+        className="flex h-12 items-center justify-center rounded-lg bg-brand px-4 font-medium text-white"
+      >
+        + New booking
+      </Link>
+      <ViewSwitch day={view === "day"} />
+    </>
+  );
+  if (view === "day") {
+    const day = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : today;
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
+        {header}
+        <DayView supabase={supabase} salon={salon} date={day} />
+      </main>
+    );
+  }
 
   const from = toUtc(today, "00:00").toISOString();
   const to = toUtc(istDate(DAYS_SHOWN), "00:00").toISOString();
@@ -45,16 +72,7 @@ export default async function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{salon.name}</h1>
-        {branch && <p className="text-zinc-600">{branch.name} branch</p>}
-      </div>
-      <Link
-        href="/bookings/new"
-        className="flex h-12 items-center justify-center rounded-lg bg-brand px-4 font-medium text-white"
-      >
-        + New booking
-      </Link>
+      {header}
 
       {days[0]?.date !== today && (
         <section className="flex flex-col gap-2">
@@ -84,6 +102,8 @@ export default async function Home() {
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 font-medium">
                         <span className="truncate">{b.customers?.name ?? "Customer"}</span>
+                        {b.status === "done" && <span className="rounded bg-green-50 px-2 text-xs font-medium text-green-800">✓ Came</span>}
+                        {b.status === "no_show" && <span className="rounded bg-red-50 px-2 text-xs font-medium text-red-800">✗ Didn&apos;t come</span>}
                         {b.source === "online" && (
                           <span className="rounded bg-blue-50 px-2 text-xs font-medium text-blue-900">Online</span>
                         )}
@@ -122,5 +142,20 @@ function Times({ start, end }: { start: string; end: string }) {
       <p className="font-semibold">{showTime(start)}</p>
       <p className="text-sm text-zinc-600">to {showTime(end)}</p>
     </div>
+  );
+}
+
+// List of the next 7 days, or one day as a calendar timeline.
+function ViewSwitch({ day }: { day: boolean }) {
+  const tab = (active: boolean) => `flex h-11 flex-1 items-center justify-center rounded-md font-medium ${active ? "bg-white text-brand shadow-sm" : "text-zinc-700"}`;
+  return (
+    <nav className="flex gap-1 rounded-lg bg-zinc-200/70 p-1" aria-label="Bookings view">
+      <Link href="/" className={tab(!day)} aria-current={day ? undefined : "page"}>
+        List
+      </Link>
+      <Link href="/?view=day#now" className={tab(day)} aria-current={day ? "page" : undefined}>
+        Day
+      </Link>
+    </nav>
   );
 }

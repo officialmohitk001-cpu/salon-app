@@ -145,10 +145,21 @@ export type HistoryRow = {
 
 const at = (utc: string) => `${showDate(utc)}, ${showTime(utc)}`;
 
+export function hasStarted(startsAt: string): boolean {
+  return Date.parse(startsAt) <= Date.now();
+}
+
+const STATUS_WORDS: Record<string, string> = {
+  cancelled: "Cancelled",
+  done: "Marked as came",
+  no_show: "Marked as didn't come",
+  booked: "Visit mark removed",
+};
+
 // One history entry in plain words, e.g. "Moved from 10:30 AM to 11:00 AM on 14/12/2026".
 export function historyText(h: HistoryRow): string {
   if (!h.old_status) return `Booked for ${at(h.new_starts_at!)}`;
-  if (h.new_status !== h.old_status) return h.new_status === "cancelled" ? "Cancelled" : `Marked ${h.new_status}`;
+  if (h.new_status !== h.old_status) return STATUS_WORDS[h.new_status ?? ""] ?? `Marked ${h.new_status}`;
   if (h.old_starts_at !== h.new_starts_at) {
     const from = h.old_starts_at!;
     const to = h.new_starts_at!;
@@ -158,4 +169,21 @@ export function historyText(h: HistoryRow): string {
   }
   const minutes = (new Date(h.new_ends_at!).getTime() - new Date(h.new_starts_at!).getTime()) / 60_000;
   return `Length changed to ${minutes} minutes`;
+}
+
+export type VisitRow = { starts_at: string; status: string };
+
+// One word for each booking on a customer's history: what happened, or what's still to come.
+export function visitLabel(b: VisitRow, now = Date.now()): "Came" | "Didn't come" | "Cancelled" | "Upcoming" | "Not marked" {
+  if (b.status === "done") return "Came";
+  if (b.status === "no_show") return "Didn't come";
+  if (b.status === "cancelled") return "Cancelled";
+  return Date.parse(b.starts_at) > now ? "Upcoming" : "Not marked";
+}
+
+// Totals for a customer's history, plus the date of their last visit.
+export function visitSummary(rows: VisitRow[], now = Date.now()) {
+  const count = (label: string) => rows.filter((b) => visitLabel(b, now) === label).length;
+  const came = rows.filter((b) => b.status === "done").map((b) => b.starts_at).sort();
+  return { came: came.length, noShow: count("Didn't come"), cancelled: count("Cancelled"), upcoming: count("Upcoming"), lastVisit: came.at(-1) ?? null };
 }
