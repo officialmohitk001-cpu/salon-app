@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ActionForm, Field } from "@/components/action-form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { showDate } from "@/lib/booking";
@@ -18,9 +17,6 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <Link href="/" className="text-zinc-700 underline">
-        ← Home
-      </Link>
       <h1 className="text-2xl font-semibold">Customers</h1>
 
       <section className="flex flex-col gap-3">
@@ -31,7 +27,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
           </p>
         )}
         {customers.map((c) => (
-          <details key={c.id} className="rounded-xl border border-zinc-200 p-4">
+          <details key={c.id} className="rounded-xl border border-zinc-200 bg-white p-4">
             <summary className="flex min-h-12 cursor-pointer flex-col justify-center">
               <span className="font-medium">{c.name}</span>
               {c.phone && <span className="text-zinc-700">{formatPhone(c.phone)}</span>}
@@ -65,7 +61,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
         <h2 className="text-lg font-semibold">Add a customer</h2>
         <ActionForm action={addCustomer} submitLabel="Add customer" clearOnSuccess>
           <Field label="Name" name="name" autoComplete="off" maxLength={100} required />

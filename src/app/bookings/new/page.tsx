@@ -26,9 +26,6 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/booki
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <Link href="/" className="text-zinc-700 underline">
-        ← Home
-      </Link>
       <h1 className="text-2xl font-semibold">New booking</h1>
       {booked && (
         <div className="flex flex-col gap-3">

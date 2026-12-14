@@ -37,7 +37,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <Link href="/" className="text-zinc-700 underline">
+      <Link href="/" className="inline-flex min-h-12 items-center text-zinc-700 underline">
         ← Bookings
       </Link>
       <div>
@@ -57,7 +57,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
       )}
 
       {!cancelled && (
-        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
           <h2 className="text-lg font-semibold">Move or change</h2>
           <ActionForm action={moveBooking} submitLabel="Save changes">
             <input type="hidden" name="id" value={booking.id} />

@@ -66,7 +66,7 @@ export function ActionForm({
         disabled={pending}
         className={
           variant === "primary"
-            ? "h-12 rounded-lg bg-zinc-900 px-4 font-medium text-white disabled:opacity-60"
+            ? "h-12 rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60"
             : "h-12 rounded-lg border border-zinc-300 px-4 font-medium text-zinc-900 disabled:opacity-60"
         }
       >

@@ -10,7 +10,7 @@ type Service = { id: string; name: string; length_minutes: number };
 type Customer = { id: string; name: string; phone: string | null };
 
 const chip = "flex min-h-12 items-center rounded-lg border px-4 font-medium";
-const chipOn = `${chip} border-zinc-900 bg-zinc-900 text-white`;
+const chipOn = `${chip} border-brand bg-brand text-white`;
 const chipOff = `${chip} border-zinc-300 bg-white text-zinc-900`;
 
 export function BookingForm({ services, today, tomorrow }: { services: Service[]; today: string; tomorrow: string }) {
@@ -196,7 +196,7 @@ export function BookingForm({ services, today, tomorrow }: { services: Service[]
           </button>
         </div>
       )}
-      <button type="submit" disabled={pending} className="h-12 rounded-lg bg-zinc-900 px-4 font-medium text-white disabled:opacity-60">
+      <button type="submit" disabled={pending} className="h-12 rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60">
         {pending ? "Booking…" : "Book"}
       </button>
     </form>

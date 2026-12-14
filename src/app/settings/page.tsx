@@ -4,6 +4,7 @@ import { formatTime } from "@/lib/booking";
 import { CLOSING_TIMES, DEFAULT_HOURS, OPENING_TIMES, WEEKDAYS, type DayHours } from "@/lib/hours";
 import { requireSalon } from "@/lib/salon";
 import { siteUrl } from "@/lib/site";
+import { signOut } from "../login/actions";
 import { saveHours } from "./actions";
 import { CopyLink } from "./copy-link";
 
@@ -31,12 +32,17 @@ export default async function SettingsPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <Link href="/" className="text-zinc-700 underline">
-        ← Bookings
-      </Link>
       <h1 className="text-2xl font-semibold">Settings</h1>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+      <Link
+        href="/services"
+        className="flex min-h-14 items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 font-medium"
+      >
+        <span>Services and prices</span>
+        <span aria-hidden="true">›</span>
+      </Link>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
         <h2 className="text-lg font-semibold">Opening hours</h2>
         {!saved && (
           <p className="rounded-lg bg-amber-50 p-3 text-amber-900">
@@ -76,11 +82,17 @@ export default async function SettingsPage() {
         </ActionForm>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
         <h2 className="text-lg font-semibold">Your online booking link</h2>
         <p className="text-zinc-600">Share this with customers so they can book online themselves.</p>
         <CopyLink url={bookingUrl} />
       </section>
+
+      <form action={signOut}>
+        <button type="submit" className="h-12 w-full rounded-lg border border-zinc-300 bg-white font-medium">
+          Sign out
+        </button>
+      </form>
     </main>
   );
 }

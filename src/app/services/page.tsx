@@ -19,12 +19,12 @@ export default async function ServicesPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-6">
-      <Link href="/" className="text-zinc-700 underline">
-        ← Home
+      <Link href="/settings" className="inline-flex min-h-12 items-center text-zinc-700 underline">
+        ← Settings
       </Link>
       <h1 className="text-2xl font-semibold">Services</h1>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4">
         <h2 className="text-lg font-semibold">Add a service</h2>
         <ActionForm action={addService} submitLabel="Add service" pendingLabel="Adding…" clearOnSuccess>
           <Field label="Name" name="name" placeholder="Haircut" maxLength={100} required />
@@ -37,7 +37,7 @@ export default async function ServicesPage() {
         <h2 className="text-lg font-semibold">Your services</h2>
         {services.length === 0 && <p className="text-zinc-600">No services yet. Add your first one above.</p>}
         {services.map((s) => (
-          <details key={s.id} className="rounded-xl border border-zinc-200 p-4">
+          <details key={s.id} className="rounded-xl border border-zinc-200 bg-white p-4">
             <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2">
               <span className={s.active ? "font-medium" : "font-medium text-zinc-500 line-through"}>{s.name}</span>
               <span className="text-zinc-700">

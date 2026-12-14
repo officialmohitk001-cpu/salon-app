@@ -7,7 +7,7 @@ import { formatRupees } from "@/lib/validation";
 import { getFreeTimes, requestBooking, type PublicService } from "./actions";
 
 const chip = "flex min-h-12 items-center justify-center rounded-lg border px-3 font-medium";
-const chipOn = `${chip} border-zinc-900 bg-zinc-900 text-white`;
+const chipOn = `${chip} border-brand bg-brand text-white`;
 const chipOff = `${chip} border-zinc-300 bg-white text-zinc-900`;
 
 type Day = { date: string; weekday: number; open: boolean };
@@ -156,7 +156,7 @@ export function BookingRequestForm({ slug, salonName, services, days }: { slug: 
       <button
         type="submit"
         disabled={pending || !time}
-        className="h-12 rounded-lg bg-zinc-900 px-4 font-medium text-white disabled:opacity-60"
+        className="h-12 rounded-lg bg-brand px-4 font-medium text-white disabled:opacity-60"
       >
         {pending ? "Sending…" : time ? `Book ${service?.name ?? ""} on ${formatDate(date)} at ${formatTime(time)}` : "Pick a time to book"}
       </button>

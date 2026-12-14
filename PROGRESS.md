@@ -38,8 +38,10 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Step 8, consent and deletion (14/12/2026): required consent tick when the salon adds a customer (Customers and inline in New booking), saved with date and reason; older customers show "No consent recorded" with a tick to add it; "Consent given DD/MM/YYYY" on each card. "Erase personal details" with a confirm step wipes name, mobile, email and note; bookings stay as "Erased customer", hidden from search and WhatsApp. Migration `0012_erase_customer.sql`: once erased, details can't be written back. Cancel and erase share one confirm button. Privacy checks: 69 (erase, can't un-erase, other salon can't erase). Browser test including the server refusing a missing consent tick. Phone check passed (14/12/2026).
 - Step 9, install on phone (14/12/2026): app description file (`src/app/manifest.ts`: name, full screen, opens at bookings, 192/512 icons), iPhone settings and theme colour; scissors icon reused from the old build (`feat/phase-1`). Description and icons load even when signed out. No database change, no library. Unit tests: 84. Phone check passed (14/12/2026).
 - **Version 1 complete on TEST (14/12/2026):** all 10 CLAUDE.md steps plus online booking, each checked on the phone.
+- UI/UX Part 1 (14/12/2026): one colour style from the icon (plum, soft warm background, white cards); the font that was downloaded is now actually used (Arial before; unused second font removed); bottom menu (Bookings, New, Customers, Settings) on owner pages only; Services and Sign out moved to Settings; booking cards with large start time, coloured side strip (purple / blue Online / amber Time held) and booking count per day; grey placeholders while loading; purple keyboard outline, tick boxes and press feedback (off when the phone asks for reduced motion). No new library, no database change.
 
 ## Next
+- Check UI Part 1 on the phone, then UI Part 2 (time buttons, public page polish)
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
 
@@ -61,4 +63,5 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - React form actions wipe what was typed after an error; ActionForm submits with onSubmit instead so typed values stay.
 - In a database function, raising an error undoes everything the function did before it (so a delete followed by an error deletes nothing). Return a result instead when the earlier change must stay.
 - Build links in emails from fixed settings, never from request headers (they can be faked).
+- If the local test server shows old styles after a colour change, stop it, delete the .next folder and start it again (the real build was fine).
 - Every new table needs: row-level security, `revoke ... from anon, authenticated`, explicit grants, and an entry in the privacy test's TABLES list (it is hard-coded, so a missed table goes untested).

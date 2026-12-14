@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { dayLabel, groupByDay, istDate, showTime, toUtc } from "@/lib/booking";
 import { requireSalon } from "@/lib/salon";
-import { signOut } from "./login/actions";
 
 const DAYS_SHOWN = 8; // today + next 7 days
 const MAX_ROWS = 500;
@@ -52,69 +51,76 @@ export default async function Home() {
       </div>
       <Link
         href="/bookings/new"
-        className="flex h-12 items-center justify-center rounded-lg bg-zinc-900 px-4 font-medium text-white"
+        className="flex h-12 items-center justify-center rounded-lg bg-brand px-4 font-medium text-white"
       >
-        New booking
+        + New booking
       </Link>
 
       {days[0]?.date !== today && (
-        <section>
-          <h2 className="text-lg font-semibold">{dayLabel(today, today, tomorrow)}</h2>
-          <p className="mt-2 text-zinc-600">No bookings today.</p>
+        <section className="flex flex-col gap-2">
+          <DayHeading label={dayLabel(today, today, tomorrow)} count={0} isToday />
+          <p className="rounded-xl border border-zinc-200 bg-white p-4 text-zinc-600">No bookings today.</p>
         </section>
       )}
       {days.map((day) => (
         <section key={day.date} className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{dayLabel(day.date, today, tomorrow)}</h2>
+          <DayHeading label={dayLabel(day.date, today, tomorrow)} count={day.items.filter((b) => b.kind !== "held").length} isToday={day.date === today} />
           <ul className="flex flex-col gap-2">
             {day.items.map((b) =>
               b.kind === "held" ? (
-                <li key={b.id} className="rounded-xl border border-dashed border-amber-300 p-3 text-amber-900">
-                  <p className="font-medium">
-                    {showTime(b.starts_at)}–{showTime(b.ends_at)}
-                  </p>
-                  <p className="text-sm">Time held: online request waiting for the customer&apos;s email</p>
+                <li key={b.id} className="flex gap-3 rounded-xl border border-dashed border-amber-400 bg-amber-50 p-3 text-amber-900">
+                  <Times start={b.starts_at} end={b.ends_at} />
+                  <p className="self-center text-sm">Time held: online request waiting for the customer&apos;s email</p>
                 </li>
               ) : (
-              <li key={b.id}>
-                <Link href={`/bookings/${b.id}`} className="block rounded-xl border border-zinc-200 p-3">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
-                    {showTime(b.starts_at)}–{showTime(b.ends_at)}
-                    {b.source === "online" && (
-                      <span className="rounded bg-blue-50 px-2 text-sm font-normal text-blue-900">Online</span>
-                    )}
-                  </p>
-                  <p>
-                    {b.customers?.name ?? "Customer"} · {b.services?.name ?? "Service"}
-                  </p>
-                  {b.note && <p className="text-sm text-zinc-600">{b.note}</p>}
-                </Link>
-              </li>
+                <li key={b.id}>
+                  <Link
+                    href={`/bookings/${b.id}`}
+                    className={`flex gap-3 rounded-xl border border-l-4 border-zinc-200 bg-white p-3 ${
+                      b.source === "online" ? "border-l-blue-600" : "border-l-brand"
+                    }`}
+                  >
+                    <Times start={b.starts_at} end={b.ends_at} />
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                        <span className="truncate">{b.customers?.name ?? "Customer"}</span>
+                        {b.source === "online" && (
+                          <span className="rounded bg-blue-50 px-2 text-xs font-medium text-blue-900">Online</span>
+                        )}
+                      </p>
+                      <p className="text-zinc-700">{b.services?.name ?? "Service"}</p>
+                      {b.note && <p className="text-sm text-zinc-600">{b.note}</p>}
+                    </div>
+                  </Link>
+                </li>
               ),
             )}
           </ul>
         </section>
       ))}
       {days.length === 0 && <p className="text-zinc-600">Nothing booked for the next 7 days either.</p>}
-
-      <div className="mt-auto flex flex-col gap-3 pt-4">
-        <div className="grid grid-cols-3 gap-2">
-          <Link href="/customers" className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 font-medium">
-            Customers
-          </Link>
-          <Link href="/services" className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 font-medium">
-            Services
-          </Link>
-          <Link href="/settings" className="flex h-12 items-center justify-center rounded-lg border border-zinc-300 font-medium">
-            Settings
-          </Link>
-        </div>
-        <form action={signOut}>
-          <button type="submit" className="h-12 w-full rounded-lg border border-zinc-300 font-medium">
-            Sign out
-          </button>
-        </form>
-      </div>
     </main>
+  );
+}
+
+function DayHeading({ label, count, isToday }: { label: string; count: number; isToday: boolean }) {
+  return (
+    <h2 className="flex items-baseline justify-between gap-2">
+      <span className={`text-lg font-semibold ${isToday ? "text-brand" : ""}`}>{label}</span>
+      <span className="sr-only">, </span>
+      <span className="text-sm text-zinc-600">
+        {count} booking{count === 1 ? "" : "s"}
+      </span>
+    </h2>
+  );
+}
+
+// Start time large so the day can be read at a glance; end time small underneath.
+function Times({ start, end }: { start: string; end: string }) {
+  return (
+    <div className="w-20 shrink-0">
+      <p className="font-semibold">{showTime(start)}</p>
+      <p className="text-sm text-zinc-600">to {showTime(end)}</p>
+    </div>
   );
 }
