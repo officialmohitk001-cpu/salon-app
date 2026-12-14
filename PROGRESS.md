@@ -44,7 +44,7 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Submission change 2 (14/12/2026): new gear icon for Settings; Settings is a short list of rows that open on tap (Salon profile, Opening hours, Services, Online booking link); opening hours compact (one row per day); new Salon profile to edit salon name, address and phone (booking link unchanged). No database change. Unit tests: 87.
 
 ## Next
-- Logo upload plan (needs a database change)
+- Submission change 3 (14/12/2026): salon logo (phone shrinks it to a small square before upload; shown on the customer page), address and Call button on the customer page, one daily break (customers can't book in it; owner sees "break" marks), holidays / days off (customer page shows "Closed"; owner gets a notice but can still book), 1-hour minimum notice for online bookings. Migration `0013_logo_breaks_holidays.sql` (logo storage only the owner can change, break columns, closed_dates table with privacy rules, public info and request checks updated). Forms now send with method=post so typed details never go into the web address if tapped before the page loads. Unit tests: 91. Privacy checks: 78. All parts tested in the browser at phone size. Plus migration `0014_contact_switches.sql`: owner switches in Salon profile for showing the address and the Call button; when off, that detail is not sent to visitors at all. Privacy checks: 79.
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
 - Owner's own bookings may still use any 30-minute time, including outside opening hours (on purpose).
@@ -68,4 +68,5 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - In a database function, raising an error undoes everything the function did before it (so a delete followed by an error deletes nothing). Return a result instead when the earlier change must stay.
 - Build links in emails from fixed settings, never from request headers (they can be faked).
 - If the local test server shows old styles after a colour change, stop it, delete the .next folder and start it again (the real build was fine).
+- A test script that changes a form before the page finishes loading can cause harmless warnings; wait for the page before testing.
 - Every new table needs: row-level security, `revoke ... from anon, authenticated`, explicit grants, and an entry in the privacy test's TABLES list (it is hard-coded, so a missed table goes untested).

@@ -7,13 +7,22 @@ import { TIME_SLOTS, formatDate, formatTime, toUtc } from "@/lib/booking";
 import { confirmationEmail, sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site";
 import type { DayHours } from "@/lib/hours";
-import { bookingDays, freeTimes } from "@/lib/slots";
+import { bookingDays, freeTimes, type BreakTime } from "@/lib/slots";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { field, isEmail, normalizeIndianPhone } from "@/lib/validation";
 
 export type PublicService = { id: string; name: string; length_minutes: number; price_paise: number | null };
-export type PublicPage = { name: string; services: PublicService[]; hours: DayHours[] };
+export type PublicPage = {
+  name: string;
+  logo_path: string | null;
+  address: string | null;
+  phone: string | null;
+  break: BreakTime;
+  closed: string[];
+  services: PublicService[];
+  hours: DayHours[];
+};
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,13 +52,21 @@ export async function getFreeTimes(slug: string, serviceId: string, date: string
     console.error("busy_times failed", error.code);
     return null;
   }
-  return freeTimes({ date, hours: page.hours.find((h) => h.weekday === weekday), lengthMinutes: service.length_minutes, busy });
+  return freeTimes({
+    date,
+    hours: page.hours.find((h) => h.weekday === weekday),
+    lengthMinutes: service.length_minutes,
+    busy,
+    breakTime: page.break,
+    closed: page.closed.includes(date),
+  });
 }
 
 const REFUSED: Record<string, string> = {
   taken: "Sorry, that time was just taken. Please pick another time.",
   closed: "That time isn't available any more. Please pick another time.",
   bad_time: "That time isn't available any more. Please pick another time.",
+  too_soon: "Online bookings need at least 1 hour's notice. Please pick a later time, or call the salon.",
   too_many: "You've made the most online bookings allowed today. Please call the salon.",
   busy: "The salon is getting many online requests right now. Please try again in a few minutes, or call the salon.",
   bad_service: "That service isn't available. Please reload the page.",

@@ -17,6 +17,7 @@ const TABLES = [
   "account_members",
   "branches",
   "branch_hours",
+  "closed_dates",
   "services",
   "customers",
   "bookings",
@@ -52,6 +53,7 @@ async function createSalon(label: string): Promise<Salon> {
   await must(
     admin.from("branch_hours").insert({ account_id: account.id, branch_id: branch.id, weekday: 1, opens: "10:00", closes: "19:00" }),
   );
+  await must(admin.from("closed_dates").insert({ account_id: account.id, branch_id: branch.id, day: "2030-01-01", note: "Test holiday" }));
   const service = await must(
     admin.from("services").insert({ account_id: account.id, name: "Haircut", length_minutes: 30 }).select().single(),
   );
@@ -95,6 +97,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const s of [A, B].filter(Boolean)) {
+    const files = await admin.storage.from("logos").list(s.accountId);
+    if (files.data?.length) await admin.storage.from("logos").remove(files.data.map((f) => `${s.accountId}/${f.name}`));
     await admin.from("accounts").delete().eq("id", s.accountId);
     await admin.auth.admin.deleteUser(s.userId);
   }
@@ -474,12 +478,12 @@ describe("public booking page (visitor, no sign-in)", () => {
   });
 
   test.each([
-    ["a time already held", { start_time: at("11:15") }, "taken"],
-    ["a past time", { start_time: new Date(Date.now() - 3_600_000).toISOString() }, "bad_time"],
+    ["a time already held", { start_time: at("11:00") }, "taken"],
+    ["a past time", { start_time: new Date(Math.floor(Date.now() / 1_800_000) * 1_800_000 - 3_600_000).toISOString() }, "too_soon"],
     ["more than 14 days ahead", { start_time: new Date(Date.now() + 20 * 86_400_000).toISOString() }, "bad_time"],
-    ["a time not on a 15-minute step", { start_time: at("12:10") }, "bad_time"],
+    ["a time not on a 30-minute step", { start_time: at("12:15") }, "bad_time"],
     ["before opening", { start_time: at("09:30") }, "closed"],
-    ["ending after closing", { start_time: at("18:45") }, "closed"],
+    ["ending after closing", { start_time: at("19:00") }, "closed"],
     ["a closed day", { start_time: at("11:00", new Date(new Date(`${nextMonday}T12:00:00+05:30`).getTime() + 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })) }, "closed"],
     ["another salon's service", { service: "00000000-0000-4000-8000-000000000000" }, "bad_service"],
     ["a bad phone number", { customer_phone: "12345" }, "bad_details"],
@@ -562,8 +566,50 @@ describe("public booking page (visitor, no sign-in)", () => {
     expect(original).toEqual({ name: "Customer a", email: null });
   });
 
+  test("no online bookings inside the daily break, on a holiday, or with under 1 hour's notice", async () => {
+    // Break 12:00-1:00 PM.
+    await must(A.client.from("branches").update({ break_start: "12:00", break_end: "13:00" }).eq("id", A.branchId).select("id"));
+    expect((await request({ start_time: at("12:00"), customer_phone: "+919811100001" })).error?.hint).toBe("closed");
+    expect((await request({ start_time: at("11:30"), customer_phone: "+919811100002", customer_email: "edge@example.test" })).error).toBeNull(); // 11:30-12:00 ends as the break starts: allowed
+    await must(A.client.from("branches").update({ break_start: null, break_end: null }).eq("id", A.branchId).select("id"));
+
+    // Holiday on that Monday.
+    await must(A.client.from("closed_dates").insert({ account_id: A.accountId, branch_id: A.branchId, day: nextMonday, note: "Diwali" }));
+    expect((await request({ start_time: at("10:00"), customer_phone: "+919811100003" })).error?.hint).toBe("closed");
+    await must(A.client.from("closed_dates").delete().eq("branch_id", A.branchId).eq("day", nextMonday).select("day"));
+
+    // The next half hour is always less than 1 hour away.
+    const soon = new Date(Math.ceil(Date.now() / 1_800_000) * 1_800_000).toISOString();
+    expect((await request({ start_time: soon, customer_phone: "+919811100004" })).error?.hint).toBe("too_soon");
+  });
+
+  test("address and phone reach visitors only while the owner's switches are on", async () => {
+    await must(A.client.from("branches").update({ address: "Shop 9, Test Road", phone: "+919800011122" }).eq("id", A.branchId).select("id"));
+    const page = async () => JSON.stringify(await must(visitor.rpc("booking_page", { page_slug: slugA })));
+    expect(await page()).toContain("Shop 9, Test Road");
+    expect(await page()).toContain("+919800011122");
+
+    await must(A.client.from("accounts").update({ show_address: false, show_phone: false }).eq("id", A.accountId).select("id"));
+    expect(await page()).not.toContain("Shop 9, Test Road");
+    expect(await page()).not.toContain("+919800011122");
+
+    await must(A.client.from("accounts").update({ show_address: true, show_phone: false }).eq("id", A.accountId).select("id"));
+    expect(await page()).toContain("Shop 9, Test Road");
+    expect(await page()).not.toContain("+919800011122");
+
+    // B cannot change A's switches.
+    await B.client.from("accounts").update({ show_address: false }).eq("id", A.accountId);
+    expect((await must(admin.from("accounts").select("show_address").eq("id", A.accountId).single())).show_address).toBe(true);
+    await must(A.client.from("accounts").update({ show_phone: true }).eq("id", A.accountId).select("id"));
+  });
+
+  test("days off are shown to visitors as dates only, never the note", async () => {
+    const page = (await must(visitor.rpc("booking_page", { page_slug: slugA }))) as { closed: string[] };
+    expect(JSON.stringify(page)).not.toContain("Test holiday");
+  });
+
   test("at most 10 requests waiting at once per salon, whatever the phone or email", async () => {
-    const times = ["10:00", "10:30", "11:30", "12:00", "12:30", "14:30", "15:30", "16:30", "17:30", "18:00", "18:15"];
+    const times = ["10:00", "10:30", "11:30", "12:00", "12:30", "14:30", "15:30", "16:30", "17:30", "18:00", "18:30"];
     const hints: (string | undefined)[] = [];
     for (const [i, t] of times.entries()) {
       const { error } = await request({ start_time: at(t), customer_phone: `+91970000000${i % 10}`, customer_email: `cap-${i}@example.test` });
@@ -572,5 +618,37 @@ describe("public booking page (visitor, no sign-in)", () => {
     expect(hints).toContain("busy");
     const waiting = await must(admin.from("booking_requests").select("id").eq("account_id", A.accountId));
     expect(waiting.length).toBe(10);
+  });
+});
+
+describe("salon logos", () => {
+  const png = new Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" });
+
+  test("an owner can upload to their own salon's folder, and anyone can view it", async () => {
+    const path = `${A.accountId}/logo-1.webp`;
+    await must(A.client.storage.from("logos").upload(path, png, { contentType: "image/webp", upsert: false }));
+    await must(A.client.from("accounts").update({ logo_path: path }).eq("id", A.accountId).select("id"));
+    const res = await fetch(`${url}/storage/v1/object/public/logos/${path}`);
+    expect(res.status).toBe(200);
+  });
+
+  test("salon A cannot upload, replace or delete in salon B's folder", async () => {
+    const pathB = `${B.accountId}/logo-1.webp`;
+    expect((await A.client.storage.from("logos").upload(pathB, png, { contentType: "image/webp" })).error).not.toBeNull();
+    await must(B.client.storage.from("logos").upload(pathB, png, { contentType: "image/webp" }));
+    await A.client.storage.from("logos").remove([pathB]);
+    const stillThere = await fetch(`${url}/storage/v1/object/public/logos/${pathB}`);
+    expect(stillThere.status).toBe(200);
+  });
+
+  test("visitors cannot upload, and an owner cannot point their logo at another salon's file", async () => {
+    expect((await visitor.storage.from("logos").upload(`${A.accountId}/logo-2.webp`, png, { contentType: "image/webp" })).error).not.toBeNull();
+    const wrong = await A.client.from("accounts").update({ logo_path: `${B.accountId}/logo-1.webp` }).eq("id", A.accountId);
+    expect(wrong.error).not.toBeNull();
+  });
+
+  test("only small WebP images are accepted", async () => {
+    const text = new Blob(["not an image"], { type: "text/plain" });
+    expect((await A.client.storage.from("logos").upload(`${A.accountId}/logo-3.webp`, text, { contentType: "text/plain" })).error).not.toBeNull();
   });
 });

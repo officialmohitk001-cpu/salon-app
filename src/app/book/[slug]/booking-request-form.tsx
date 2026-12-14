@@ -50,7 +50,7 @@ export function BookingRequestForm({ slug, salonName, services, days }: { slug: 
   }
 
   return (
-    <form
+    <form method="post"
       className="flex flex-col gap-6"
       // Sent this way so React keeps what was typed when there's an error.
       onSubmit={(event) => {
@@ -103,7 +103,7 @@ export function BookingRequestForm({ slug, salonName, services, days }: { slug: 
               aria-label={`${SHORT_DAYS[d.weekday]} ${formatDate(d.date)}${d.open ? "" : ", closed"}`}
             >
               <span>{SHORT_DAYS[d.weekday]}</span>
-              <span className="font-normal">{formatDate(d.date).slice(0, 5)}</span>
+              <span className="font-normal">{d.open ? formatDate(d.date).slice(0, 5) : "Closed"}</span>
             </button>
           ))}
         </div>

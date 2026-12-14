@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CLOSING_TIMES, parseHours } from "../../src/lib/hours";
+import { CLOSING_TIMES, parseBreak, parseHours } from "../../src/lib/hours";
 
 const form = (values: Record<string, string>) => (name: string) => values[name] ?? "";
 
@@ -28,5 +28,16 @@ describe("opening hours", () => {
   test("closing times run up to 11:00 PM", () => {
     expect(CLOSING_TIMES[0]).toBe("06:15");
     expect(CLOSING_TIMES.at(-1)).toBe("23:00");
+  });
+});
+
+describe("daily break", () => {
+  test("no break unless ticked", () => {
+    expect(parseBreak(form({ breakStart: "13:00", breakEnd: "14:00" }))).toEqual({ ok: true, value: null });
+  });
+  test("ticked break is read; it must end after it starts", () => {
+    expect(parseBreak(form({ breakOn: "on", breakStart: "13:00", breakEnd: "14:00" }))).toEqual({ ok: true, value: { start: "13:00", end: "14:00" } });
+    expect(parseBreak(form({ breakOn: "on", breakStart: "14:00", breakEnd: "13:00" })).ok).toBe(false);
+    expect(parseBreak(form({ breakOn: "on", breakStart: "", breakEnd: "13:00" })).ok).toBe(false);
   });
 });

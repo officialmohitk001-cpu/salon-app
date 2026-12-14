@@ -23,9 +23,19 @@ describe("free times", () => {
     expect(freeTimes({ date: "2026-12-14", hours, lengthMinutes: 30, busy, now: before })).toEqual(["10:00", "11:00", "11:30"]);
   });
 
-  test("past times are never offered", () => {
-    const now = new Date("2026-12-14T05:20:00Z"); // 10:50 AM in India
-    expect(freeTimes({ date: "2026-12-14", hours, lengthMinutes: 30, busy: [], now })).toEqual(["11:00", "11:30"]);
+  test("only times at least 1 hour away are offered", () => {
+    const now = new Date("2026-12-14T04:50:00Z"); // 10:20 AM in India, so 11:20 AM is the earliest
+    expect(freeTimes({ date: "2026-12-14", hours, lengthMinutes: 30, busy: [], now })).toEqual(["11:30"]);
+  });
+
+  test("the daily break is never offered; ending as it starts is fine", () => {
+    const breakTime = { start: "11:00", end: "11:30" };
+    expect(freeTimes({ date: "2026-12-14", hours, lengthMinutes: 30, busy: [], breakTime, now: before })).toEqual(["10:00", "10:30", "11:30"]);
+    expect(freeTimes({ date: "2026-12-14", hours, lengthMinutes: 60, busy: [], breakTime, now: before })).toEqual(["10:00"]);
+  });
+
+  test("a day off has no times", () => {
+    expect(freeTimes({ date: "2026-12-14", hours, lengthMinutes: 30, busy: [], closed: true, now: before })).toEqual([]);
   });
 
   test("closing at 11:00 PM allows a 10:30 PM start", () => {

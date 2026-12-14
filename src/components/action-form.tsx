@@ -31,7 +31,8 @@ export function ActionForm({
   }, [state, clearOnSuccess]);
 
   return (
-    <form
+    // method="post": if tapped before the page finishes loading, typed details never end up in the web address.
+    <form method="post"
       ref={formRef}
       className="flex flex-col gap-4"
       // Sent this way (not the action prop) so React doesn't wipe what was typed when there's an error.

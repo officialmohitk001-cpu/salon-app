@@ -12,7 +12,7 @@ Create an account, set up a salon, then share its booking link from **Settings**
 ## Features
 
 **For the salon owner** (sign in with email and password)
-- **Salon setup:** salon name, branch, services (length and optional price in ₹), opening hours.
+- **Salon setup:** salon name, address, phone and logo; services (length and optional price in ₹); opening hours with an optional daily break; holidays and days off.
 - **Customers:** add, edit and live search by name or any part of the mobile number. A warning appears when two customers share a phone, which is common for families.
 - **New booking in under 30 seconds:** customer search or new customer inline, service buttons (the length fills in), Today/Tomorrow, time buttons every 30 minutes (taken times marked "booked") in 12-hour format. **Clash warning** with "Book anyway".
 - **Today and upcoming:** the next 8 days grouped by day (Indian time), in time order.
@@ -22,7 +22,7 @@ Create an account, set up a salon, then share its booking link from **Settings**
 - **Install on phone:** add to the home screen; opens full screen like an app.
 
 **For customers** (no sign-in)
-- **Public booking page** per salon (`/book/<salon-link>`): pick a service, a day in the next 7 days, and a free time (every 30 minutes). Only free times inside opening hours are shown, never other customers' details.
+- **Public booking page** per salon (`/book/<salon-link>`) with the salon's logo, and the address and a Call button if the owner switches them on: pick a service, a day in the next 7 days, and a free time (every 30 minutes). Only free times inside opening hours are shown (not during the break, not on days off, at least 1 hour ahead), never other customers' details.
 - **Email confirmation:** the booking is confirmed only after the customer taps the link in the email. Unconfirmed requests are deleted after 30 minutes.
 
 ---
@@ -76,7 +76,7 @@ src/
   components/               Shared form, confirm and WhatsApp buttons
   lib/                      Dates (Indian time), clash rule, free times, validation, email, WhatsApp
   proxy.ts                  Keeps sign-in fresh; routes signed-out visitors
-supabase/migrations/        Numbered database changes (0001–0012)
+supabase/migrations/        Numbered database changes (0001–0013)
 tests/unit/                 Unit tests (logic)
 tests/privacy/              Privacy tests against the TEST database
 scripts/                    Database connection check and migration runner
@@ -95,6 +95,7 @@ Database changes, in order:
 | `0009`, `0010` | Email confirmation, private requests table, caps, auto-delete job |
 | `0011_server_only_requests.sql` | Only the server may create requests (security review fix) |
 | `0012_erase_customer.sql` | Erased customers can't be restored |
+| `0013_logo_breaks_holidays.sql` | Logo storage (only the owner can change it), daily break, holidays, 1-hour notice for online bookings |
 
 ---
 

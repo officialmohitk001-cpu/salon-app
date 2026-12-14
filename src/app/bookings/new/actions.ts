@@ -14,22 +14,36 @@ export async function findCustomers(typed: string) {
   return customers.map(({ id, name, phone }) => ({ id, name, phone }));
 }
 
-// Busy times at the branch on one Indian day (confirmed bookings and online requests waiting for email), for the time buttons.
-export async function busyTimesFor(date: string): Promise<{ starts_at: string; ends_at: string }[]> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+export type DayInfo = {
+  busy: { starts_at: string; ends_at: string }[];
+  breakTime: { start: string; end: string } | null;
+  closedNote: string | null; // null = open; "" = day off without a note
+};
+
+// For the time buttons on one Indian day: busy times (confirmed bookings and online requests waiting for email),
+// the daily break, and whether it's a day off.
+export async function dayInfo(date: string): Promise<DayInfo> {
+  const empty: DayInfo = { busy: [], breakTime: null, closedNote: null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return empty;
   const { supabase, salon } = await requireSalon();
   const branch = salon.branches[0];
-  if (!branch) return [];
+  if (!branch) return empty;
+  const breakTime = branch.break_start && branch.break_end ? { start: branch.break_start.slice(0, 5), end: branch.break_end.slice(0, 5) } : null;
   // Look back by the longest possible booking, so one that started the evening before is included.
   const from = new Date(toUtc(date, "00:00").getTime() - 600 * 60_000).toISOString();
   const to = toUtc(date, "23:59").toISOString();
-  const [booked, held] = await Promise.all([
+  const [booked, held, dayOff] = await Promise.all([
     supabase.from("bookings").select("starts_at, ends_at").eq("branch_id", branch.id).eq("status", "booked").gt("starts_at", from).lt("starts_at", to),
     supabase.rpc("held_times", { from_time: from, to_time: to }),
+    supabase.from("closed_dates").select("note").eq("branch_id", branch.id).eq("day", date).maybeSingle(),
   ]);
-  if (booked.error || held.error) return [];
+  if (booked.error || held.error) return { ...empty, breakTime };
   const heldHere = (held.data as { starts_at: string; ends_at: string; branch_id: string }[]).filter((h) => h.branch_id === branch.id);
-  return [...booked.data, ...heldHere.map(({ starts_at, ends_at }) => ({ starts_at, ends_at }))];
+  return {
+    busy: [...booked.data, ...heldHere.map(({ starts_at, ends_at }) => ({ starts_at, ends_at }))],
+    breakTime,
+    closedNote: dayOff.data ? (dayOff.data.note ?? "") : null,
+  };
 }
 
 export async function createBooking(_: FormState, form: FormData): Promise<FormState> {
