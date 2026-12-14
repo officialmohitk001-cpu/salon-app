@@ -363,6 +363,7 @@ describe("public booking page (visitor, no sign-in)", () => {
   })();
   const at = (hhmm: string, date = nextMonday) => new Date(`${date}T${hhmm}:00+05:30`).toISOString();
   let slugA = "";
+  let firstToken = "";
   const request = (over: Record<string, unknown> = {}) =>
     visitor.rpc("request_booking", {
       page_slug: slugA,
@@ -373,6 +374,7 @@ describe("public booking page (visitor, no sign-in)", () => {
       customer_email: `visitor-${randomUUID()}@example.test`,
       ...over,
     });
+  const refused = (r: { error: unknown; data: unknown }) => r.error !== null || (Array.isArray(r.data) && r.data.length === 0);
 
   beforeAll(async () => {
     slugA = (await must(admin.from("accounts").select("slug").eq("id", A.accountId).single())).slug;
@@ -387,25 +389,37 @@ describe("public booking page (visitor, no sign-in)", () => {
     expect(await must(visitor.rpc("booking_page", { page_slug: "no-such-salon" }))).toBeNull();
   });
 
-  test("a valid request is saved as waiting, seen only by its salon", async () => {
-    const id = await must(request());
-    const own = await must(A.client.from("bookings").select("status, source").eq("id", id).single());
-    expect(own).toEqual({ status: "pending", source: "online" });
-    expect(await must(B.client.from("bookings").select("id").eq("id", id))).toEqual([]);
-    const asVisitor = await visitor.from("bookings").select("id").eq("id", id);
-    expect(asVisitor.error !== null || asVisitor.data?.length === 0).toBe(true); // refused or empty, never rows
+  test("a request returns a one-time secret and stores nothing readable", async () => {
+    const result = await must(request({ customer_name: "Riya Waiting", customer_email: "riya.waiting@example.test" }));
+    expect(result).toMatchObject({ salon: "Test Salon a", service: "Haircut" });
+    firstToken = (result as { token: string }).token;
+    expect(firstToken).toMatch(/^[0-9a-f]{64}$/);
+    // Nobody can read requests directly: not visitors, not even the salon owner.
+    for (const client of [visitor, A.client, B.client]) {
+      expect(refused(await client.from("booking_requests").select("*"))).toBe(true);
+    }
+    // No customer record is created before confirmation.
+    expect(await must(admin.from("customers").select("id").eq("name", "Riya Waiting"))).toEqual([]);
+    // Only a scrambled copy of the secret is stored.
+    const stored = await must(admin.from("booking_requests").select("token_hash").eq("name", "Riya Waiting").single());
+    expect(JSON.stringify(stored)).not.toContain(firstToken);
   });
 
-  test("busy times show only start and end", async () => {
+  test("the held time shows as busy (times only) and to the owner without names", async () => {
     const busy = await must(visitor.rpc("busy_times", { page_slug: slugA, from_time: at("00:00"), to_time: at("23:59") }));
     expect(busy.length).toBeGreaterThan(0);
     for (const row of busy) expect(Object.keys(row).sort()).toEqual(["ends_at", "starts_at"]);
+    const held = await must(A.client.rpc("held_times", { from_time: at("00:00"), to_time: at("23:59") }));
+    expect(held).toHaveLength(1);
+    expect(Object.keys(held[0]).sort()).toEqual(["branch_id", "ends_at", "starts_at"]);
+    expect(await must(B.client.rpc("held_times", { from_time: at("00:00"), to_time: at("23:59") }))).toEqual([]);
+    expect((await visitor.rpc("held_times", { from_time: at("00:00"), to_time: at("23:59") })).error).not.toBeNull();
     const tooWide = await visitor.rpc("busy_times", { page_slug: slugA, from_time: at("00:00"), to_time: new Date(Date.now() + 40 * 86_400_000).toISOString() });
     expect(tooWide.error).not.toBeNull();
   });
 
   test.each([
-    ["a time already taken", { start_time: at("11:15") }, "taken"],
+    ["a time already held", { start_time: at("11:15") }, "taken"],
     ["a past time", { start_time: new Date(Date.now() - 3_600_000).toISOString() }, "bad_time"],
     ["more than 14 days ahead", { start_time: new Date(Date.now() + 20 * 86_400_000).toISOString() }, "bad_time"],
     ["a time not on a 15-minute step", { start_time: at("12:10") }, "bad_time"],
@@ -422,22 +436,86 @@ describe("public booking page (visitor, no sign-in)", () => {
   });
 
   test("B's service cannot be booked through A's page", async () => {
-    const { error } = await request({ service: B.serviceId, start_time: at("15:00") });
-    expect(error?.hint).toBe("bad_service");
+    expect((await request({ service: B.serviceId, start_time: at("15:00") })).error?.hint).toBe("bad_service");
   });
 
-  test("at most 3 online requests per phone per day", async () => {
-    const phone = "+919822222222";
-    for (const t of ["13:00", "13:30"]) expect((await request({ customer_phone: phone, start_time: at(t) })).error).toBeNull();
-    // The first test's request used another phone, so this phone has 2 so far; one more is allowed, then refused.
-    expect((await request({ customer_phone: phone, start_time: at("14:00") })).error).toBeNull();
-    expect((await request({ customer_phone: phone, start_time: at("14:30") })).error?.hint).toBe("too_many");
+  test("the confirm page shows details only for a live secret", async () => {
+    expect(await must(visitor.rpc("request_details", { token: firstToken }))).toMatchObject({ service: "Haircut", name: "Riya Waiting" });
+    expect(await must(visitor.rpc("request_details", { token: "0".repeat(64) }))).toBeNull();
+  });
+
+  test("a wrong secret confirms nothing", async () => {
+    expect((await visitor.rpc("confirm_booking_request", { token: "f".repeat(64) })).error?.hint).toBe("invalid");
+  });
+
+  test("confirming creates the customer (with consent) and an Online booking, once", async () => {
+    await must(visitor.rpc("confirm_booking_request", { token: firstToken }));
+    const customer = await must(admin.from("customers").select("id, email, consent_at").eq("name", "Riya Waiting").single());
+    expect(customer.email).toBe("riya.waiting@example.test");
+    expect(customer.consent_at).not.toBeNull();
+    const booking = await must(A.client.from("bookings").select("status, source").eq("customer_id", customer.id).single());
+    expect(booking).toEqual({ status: "booked", source: "online" });
+    expect(await must(B.client.from("bookings").select("id").eq("customer_id", customer.id))).toEqual([]);
+    // Used once: the same link no longer works, and the request is gone.
+    expect((await visitor.rpc("confirm_booking_request", { token: firstToken })).error?.hint).toBe("invalid");
+    expect(await must(admin.from("booking_requests").select("id").eq("name", "Riya Waiting"))).toEqual([]);
+  });
+
+  test("an expired secret confirms nothing and the request is deleted", async () => {
+    const token = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
+    const { createHash } = await import("node:crypto");
+    await must(
+      admin.from("booking_requests").insert({
+        account_id: A.accountId,
+        branch_id: A.branchId,
+        service_id: A.serviceId,
+        starts_at: at("17:00"),
+        ends_at: at("17:30"),
+        name: "Old Request",
+        phone: "+919833333333",
+        email: "old@example.test",
+        token_hash: `\\x${createHash("sha256").update(token).digest("hex")}`,
+        created_at: new Date(Date.now() - 31 * 60_000).toISOString(),
+      }),
+    );
+    expect(await must(visitor.rpc("request_details", { token }))).toBeNull();
+    expect(await must(visitor.rpc("confirm_booking_request", { token }))).toEqual({ expired: true });
+    expect(await must(admin.from("booking_requests").select("id").eq("name", "Old Request"))).toEqual([]);
+    expect(await must(admin.from("customers").select("id").eq("name", "Old Request"))).toEqual([]);
+  });
+
+  test("withdrawing a request releases its time", async () => {
+    const { token } = (await must(request({ start_time: at("16:00") }))) as { token: string };
+    await must(visitor.rpc("withdraw_booking_request", { token }));
+    expect(await must(visitor.rpc("request_details", { token }))).toBeNull();
+    expect((await request({ start_time: at("16:00"), customer_phone: "+919844444444" })).error).toBeNull();
+  });
+
+  test("at most 3 a day per phone (waiting requests and online bookings count)", async () => {
+    // +919811111111 already has 1 confirmed online booking (Riya Waiting used it).
+    for (const t of ["13:00", "13:30"]) expect((await request({ start_time: at(t) })).error).toBeNull();
+    expect((await request({ start_time: at("14:00") })).error?.hint).toBe("too_many");
   });
 
   test("a stranger cannot change an existing customer's record", async () => {
     // A's existing customer has phone +919800000000 and no email.
-    expect((await request({ customer_phone: "+919800000000", customer_name: "Impostor", start_time: at("16:00") })).error).toBeNull();
+    const { token } = (await must(
+      request({ customer_phone: "+919800000000", customer_name: "Impostor", start_time: at("15:00") }),
+    )) as { token: string };
+    await must(visitor.rpc("confirm_booking_request", { token }));
     const original = await must(admin.from("customers").select("name, email").eq("id", A.customerId).single());
     expect(original).toEqual({ name: "Customer a", email: null });
+  });
+
+  test("at most 10 requests waiting at once per salon, whatever the phone or email", async () => {
+    const times = ["10:00", "10:30", "11:30", "12:00", "12:30", "14:30", "15:30", "16:30", "17:30", "18:00", "18:15"];
+    const hints: (string | undefined)[] = [];
+    for (const [i, t] of times.entries()) {
+      const { error } = await request({ start_time: at(t), customer_phone: `+91970000000${i % 10}`, customer_email: `cap-${i}@example.test` });
+      hints.push(error?.hint);
+    }
+    expect(hints).toContain("busy");
+    const waiting = await must(admin.from("booking_requests").select("id").eq("account_id", A.accountId));
+    expect(waiting.length).toBe(10);
   });
 });

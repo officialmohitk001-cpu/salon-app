@@ -65,12 +65,6 @@ export function groupByDay<T extends { starts_at: string }>(rows: T[]): { date: 
   return groups;
 }
 
-// PostgREST filter: bookings holding their time (confirmed, or waiting for email for under 30 minutes).
-export function holdingTimeFilter(now = new Date()): string {
-  const cutoff = new Date(now.getTime() - 30 * 60_000).toISOString();
-  return `status.eq.booked,and(status.eq.pending,created_at.gt.${cutoff})`;
-}
-
 // Two bookings clash if each starts before the other ends. Back-to-back (10:30 end, 10:30 start) is fine.
 export function clashes(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boolean {
   return aStart < bEnd && bStart < aEnd;
@@ -132,8 +126,7 @@ const at = (utc: string) => `${showDate(utc)}, ${showTime(utc)}`;
 
 // One history entry in plain words, e.g. "Moved from 10:30 AM to 11:00 AM on 14/12/2026".
 export function historyText(h: HistoryRow): string {
-  if (!h.old_status) return `${h.new_status === "pending" ? "Requested online for" : "Booked for"} ${at(h.new_starts_at!)}`;
-  if (h.old_status === "pending" && h.new_status === "booked") return "Confirmed by the customer's email";
+  if (!h.old_status) return `Booked for ${at(h.new_starts_at!)}`;
   if (h.new_status !== h.old_status) return h.new_status === "cancelled" ? "Cancelled" : `Marked ${h.new_status}`;
   if (h.old_starts_at !== h.new_starts_at) {
     const from = h.old_starts_at!;

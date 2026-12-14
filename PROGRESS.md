@@ -31,19 +31,21 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Step 6, change or cancel (14/12/2026): tap a booking to open it; move date/time/length/note with the same clash warning (Save anyway); cancel with a confirm step; history in plain words (booked, moved from/to, cancelled) read from the database's own record. Shared clash check for new and moved bookings. No database change. Unit tests: 64. Privacy checks: 38 (added: cannot move another salon's booking). Unknown or other salon's booking shows 404. Phone check passed (14/12/2026).
 - Online booking plan approved (14/12/2026): customers book on a public page and confirm by email; built in Parts A, B, C before WhatsApp (see PLAN.md section 5). CLAUDE.md sections 4, 5 and 6 updated to match.
 - Online booking Part A, opening hours and link (14/12/2026): migrations `0006_online_booking_setup.sql` (link name set by the database, opening hours table with privacy rules, customer email, booking source, "pending" status) and `0007_slug_trigger_definer.sql` (fix found by the privacy test). Settings page: opening hours per weekday (untick = closed, suggested hours until saved) and the salon's booking link with Copy. Unit tests: 69. Privacy checks: 43 (hours of another salon can't be read or changed; owners can't change the link name). Phone check passed (14/12/2026).
-- Online booking Part B, public booking page (14/12/2026): migration `0008_public_booking.sql` with three public actions (salon info without customer data; busy times only; request_booking that re-checks service, 15-minute step, 14-day window, opening hours, clashes under a lock, max 3 online requests per phone or email per day, and never changes an existing customer unless phone and email both match). Page `/book/<link>`: service, 14 days (closed days greyed), free times, name/mobile/email, consent, hidden bot trap. Requests are "pending" and hold the time for 30 minutes; owner sees "Waiting for email", can cancel; owner clash warnings count them. Unit tests: 76. Privacy checks: 60. Browser test as a signed-out visitor.
+- Online booking Part B, public booking page (14/12/2026): migration `0008_public_booking.sql` with three public actions (salon info without customer data; busy times only; request_booking that re-checks service, 15-minute step, 14-day window, opening hours, clashes under a lock, max 3 online requests per phone or email per day, and never changes an existing customer unless phone and email both match). Page `/book/<link>`: service, 14 days (closed days greyed), free times, name/mobile/email, consent, hidden bot trap. Requests are "pending" and hold the time for 30 minutes; owner sees "Waiting for email", can cancel; owner clash warnings count them. Unit tests: 76. Privacy checks: 60. Browser test as a signed-out visitor. Vercel login wall turned off for test versions (by clicking, 14/12/2026). Phone check in a private tab passed (14/12/2026).
+- Online booking Part C, email confirmation (14/12/2026): migration `0009_email_confirmation.sql` (requests kept in their own table nobody can read; customer and booking created only on confirmation; one-time secret link stored only as a hash; caps: 10 waiting per salon, 20 per hour, 3 per phone/email per day; owner sees held times without names) and `0010_expire_requests.sql` (expired confirm deletes the request instead of failing, which had undone the delete; database job deletes unconfirmed requests every 10 minutes). Email through Resend's web API (no library); link opens a page with a Confirm button (email scanners can't confirm by opening it); if the email can't be sent, the request is deleted at once. Emailed links use only fixed settings (security review: never request headers). Unit tests: 80. Privacy checks: 66. Browser test: full flow, Resend accepted the email.
+- Fixed the 3 gaps noted in Part B (customer records before confirmation, spam cap per salon, expired requests).
 
 ## Next
-- Turn off Vercel's login wall for test versions, then check Part B on the phone
-- Then Part C (email confirmation), then WhatsApp, consent and deletion, install on phone
+- Check Part C on the phone with your own email (after push)
+- Then WhatsApp, consent and deletion, install on phone
 
 ## Settings changed by clicking (not in migrations)
 - TEST Supabase: Authentication > Email > "Confirm email" is OFF (13/12/2026).
 - Vercel: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY set for Preview only (13/12/2026). Secret key and database address are never put on Vercel.
+- Vercel: Deployment Protection > Vercel Authentication ("Require Log In") turned OFF (14/12/2026), so the public booking page opens for anyone. The dev version (TEST data) is public.
+- Resend account created with the owner's own email (14/12/2026); key in .env.local and in Vercel as RESEND_API_KEY (Preview only, Sensitive). Without a verified domain, Resend only delivers to that one email.
 
 ## Problems
-- To fix in Part C: an online request creates a customer record before the email is confirmed. Unconfirmed requests leave those records (shown in Customers and search) even after the 30 minutes. Choose in Part C: create the customer only on confirmation, or hide and clean up unconfirmed ones.
-- To fix in Part C: expired requests stay "pending" in the database; the confirm step must refuse requests older than 30 minutes, and the booking page should say "expired".
 - Fixed: direct database address stopped connecting (needs IPv6). SUPABASE_DB_URL now uses the Session pooler address, which works on any network.
 - Fixed: first Vercel build failed ("No Output Directory named public") because the project was imported from empty `main`; added vercel.json with framework nextjs.
 
@@ -51,4 +53,6 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Windows PowerShell 5 adds an invisible marker (BOM) when saving UTF-8 files; write files with Node or `-Encoding ascii` instead.
 - `db:push` encodes symbols (@ / #) in the database password itself; no need to edit the address.
 - React form actions wipe what was typed after an error; ActionForm submits with onSubmit instead so typed values stay.
+- In a database function, raising an error undoes everything the function did before it (so a delete followed by an error deletes nothing). Return a result instead when the earlier change must stay.
+- Build links in emails from fixed settings, never from request headers (they can be faked).
 - Every new table needs: row-level security, `revoke ... from anon, authenticated`, explicit grants, and an entry in the privacy test's TABLES list (it is hard-coded, so a missed table goes untested).

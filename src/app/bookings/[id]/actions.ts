@@ -7,14 +7,14 @@ import { clashWarning } from "@/lib/clash";
 import { requireSalon } from "@/lib/salon";
 import { field } from "@/lib/validation";
 
-// The booking, if it belongs to this salon (privacy rules) and is in one of the given states.
-async function activeBooking(form: FormData, statuses = ["booked"]) {
+// The booking, if it belongs to this salon (privacy rules) and is still active.
+async function activeBooking(form: FormData) {
   const { supabase } = await requireSalon();
   const { data } = await supabase
     .from("bookings")
     .select("id, branch_id")
     .eq("id", field(form, "id"))
-    .in("status", statuses)
+    .eq("status", "booked")
     .maybeSingle();
   return { supabase, booking: data };
 }
@@ -56,13 +56,13 @@ export async function moveBooking(_: FormState, form: FormData): Promise<FormSta
 }
 
 export async function cancelBooking(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, booking } = await activeBooking(form, ["booked", "pending"]);
+  const { supabase, booking } = await activeBooking(form);
   if (!booking) return { error: "This booking is already cancelled or can't be found." };
   const { data, error } = await supabase
     .from("bookings")
     .update({ status: "cancelled" })
     .eq("id", booking.id)
-    .in("status", ["booked", "pending"])
+    .eq("status", "booked")
     .select("id");
   if (error || !data?.length) {
     if (error) console.error("cancelBooking failed", error.code);

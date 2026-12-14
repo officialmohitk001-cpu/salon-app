@@ -145,12 +145,6 @@ describe("history wording", () => {
       "Moved from 14/12/2026, 10:30 AM to 15/12/2026, 11:00 AM",
     );
   });
-  test("online request and its confirmation", () => {
-    expect(historyText({ ...base, old_starts_at: null, old_ends_at: null, old_status: null, new_status: "pending" })).toBe(
-      "Requested online for 14/12/2026, 10:30 AM",
-    );
-    expect(historyText({ ...base, old_status: "pending", new_status: "booked" })).toBe("Confirmed by the customer's email");
-  });
   test("cancelled", () => {
     expect(historyText({ ...base, new_status: "cancelled" })).toBe("Cancelled");
   });

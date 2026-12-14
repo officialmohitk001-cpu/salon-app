@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { ActionForm } from "@/components/action-form";
 import { formatTime } from "@/lib/booking";
 import { CLOSING_TIMES, DEFAULT_HOURS, OPENING_TIMES, WEEKDAYS, type DayHours } from "@/lib/hours";
 import { requireSalon } from "@/lib/salon";
+import { siteUrl } from "@/lib/site";
 import { saveHours } from "./actions";
 import { CopyLink } from "./copy-link";
 
@@ -24,9 +24,7 @@ export default async function SettingsPage() {
     ? rows.map((r) => ({ weekday: r.weekday, opens: r.opens.slice(0, 5), closes: r.closes.slice(0, 5) }))
     : DEFAULT_HOURS;
 
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const bookingUrl = `${h.get("x-forwarded-proto") ?? "http"}://${host}/book/${salon.slug}`;
+  const bookingUrl = `${siteUrl() ?? ""}/book/${salon.slug}`;
 
   // Monday first, Sunday last, like a paper diary.
   const order = [1, 2, 3, 4, 5, 6, 0];

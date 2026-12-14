@@ -4,6 +4,8 @@
 // and again inside the database.
 import type { FormState } from "@/components/action-form";
 import { formatDate, formatTime, toUtc } from "@/lib/booking";
+import { confirmationEmail, sendEmail } from "@/lib/email";
+import { siteUrl } from "@/lib/site";
 import type { DayHours } from "@/lib/hours";
 import { freeTimes } from "@/lib/slots";
 import { createClient } from "@/lib/supabase/server";
@@ -48,6 +50,7 @@ const REFUSED: Record<string, string> = {
   closed: "That time isn't available any more. Please pick another time.",
   bad_time: "That time isn't available any more. Please pick another time.",
   too_many: "You've made the most online bookings allowed today. Please call the salon.",
+  busy: "The salon is getting many online requests right now. Please try again in a few minutes, or call the salon.",
   bad_service: "That service isn't available. Please reload the page.",
   not_found: "This salon isn't taking online bookings right now.",
   bad_details: "Please check your name, mobile number and email.",
@@ -73,7 +76,7 @@ export async function requestBooking(_: FormState, form: FormData): Promise<Form
   if (field(form, "consent") !== "on") return { error: "Please tick the box to agree, so the salon can keep your booking." };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("request_booking", {
+  const { data, error } = await supabase.rpc("request_booking", {
     page_slug: slug,
     service: serviceId,
     start_time: toUtc(date, time).toISOString(),
@@ -84,6 +87,18 @@ export async function requestBooking(_: FormState, form: FormData): Promise<Form
   if (error) {
     if (!error.hint || !REFUSED[error.hint]) console.error("request_booking failed", error.code);
     return { error: REFUSED[error.hint ?? ""] ?? "Something went wrong. Please try again." };
+  }
+
+  const request = data as { token: string; salon: string; service: string; starts_at: string };
+  const origin = siteUrl();
+  const sent = origin !== null && (await sendEmail(
+    email,
+    confirmationEmail({ salon: request.salon, service: request.service, startsAt: request.starts_at, link: `${origin}/book/confirm/${request.token}` }),
+  ));
+  if (!sent) {
+    // No email means no way to confirm: release the time straight away.
+    await supabase.rpc("withdraw_booking_request", { token: request.token });
+    return { error: "We couldn't send the confirmation email. Please check your email address and try again." };
   }
   return { message: `${formatDate(date)} at ${formatTime(time)}` };
 }

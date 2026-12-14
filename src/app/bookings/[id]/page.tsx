@@ -29,7 +29,6 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   const customer = booking.customers as unknown as { name: string; phone: string | null; email: string | null } | null;
   const service = booking.services as unknown as { name: string } | null;
   const cancelled = booking.status === "cancelled";
-  const waiting = booking.status === "pending";
   const startHhmm = new Date(booking.starts_at).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
   const length = (new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime()) / 60_000;
   // Keep the booking's current time in the list even if it isn't on a 15-minute step.
@@ -49,15 +48,10 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
         </p>
         {booking.note && <p className="text-zinc-600">{booking.note}</p>}
         {cancelled && <p className="mt-2 inline-block rounded bg-red-50 px-2 py-1 font-medium text-red-800">Cancelled</p>}
-        {waiting && (
-          <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-amber-900">
-            Online request waiting for the customer to confirm by email. It&apos;s released if not confirmed within 30 minutes of the request.
-          </p>
-        )}
-        {booking.source === "online" && !waiting && <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-1 text-blue-900">Booked online</p>}
+        {booking.source === "online" && <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-1 text-blue-900">Booked online</p>}
       </div>
 
-      {!cancelled && !waiting && (
+      {!cancelled && (
         <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4">
           <h2 className="text-lg font-semibold">Move or change</h2>
           <ActionForm action={moveBooking} submitLabel="Save changes">

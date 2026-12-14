@@ -67,7 +67,7 @@ Other details:
 6. **The old build's extras** (GST, billing, staff) stay parked until you ask, as CLAUDE.md says.
 7. **New tools for Step 0** (I'll confirm each at the time): Supabase's connection library (talks to the database) and the Supabase command-line tool (runs the numbered database-change files). I'll use npm, which is already installed, instead of the old pnpm.
 
-## 5. Online booking by customers (draft, 14/12/2026, waiting for your "yes")
+## 5. Online booking by customers (approved 14/12/2026; Parts A-C built)
 
 Moved in from the "Later" list at your request. Customers book themselves on a public page and confirm by email. Built in 3 parts, each with its own test, phone check and save. WhatsApp (step 7) waits until after.
 
@@ -84,6 +84,7 @@ Moved in from the "Later" list at your request. Customers book themselves on a p
 - **Tests:** unit: free-time calculation (opening hours, lengths, clashes, past times, midnight). Privacy: a visitor still can't read any table; the public actions return no names or phones; spam limits work.
 
 ### Part C: Email confirmation
+- **As built:** waiting requests live in their own table that nobody can read; the customer and booking are created only on confirmation; unconfirmed requests are deleted after 30 minutes (database job every 10 minutes); caps: 10 waiting per salon, 20 per hour, 3 per phone or email per day. The emailed link opens a page with a Confirm button.
 - **Customer gets** an email: "Confirm your booking at Glow Salon: Haircut, Mon 15/12/2026, 10:30 AM" with a **Confirm my booking** button. Tapping it shows "Booking confirmed".
 - **You see** confirmed online bookings in your list, marked **Online**. Waiting ones show as "Waiting for email" and disappear if not confirmed in 30 minutes.
 - **The confirm link** holds a long random secret. Only a scrambled copy is stored, so even the database can't be used to make a working link. Each link works once and expires.

@@ -12,6 +12,7 @@ export function ActionForm({
   pendingLabel = "Saving…",
   variant = "primary",
   clearOnSuccess = false,
+  hideOnSuccess = false,
   children,
 }: {
   action: Action;
@@ -19,6 +20,7 @@ export function ActionForm({
   pendingLabel?: string;
   variant?: "primary" | "secondary";
   clearOnSuccess?: boolean;
+  hideOnSuccess?: boolean;
   children?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
@@ -58,6 +60,7 @@ export function ActionForm({
           {state.message}
         </p>
       )}
+      {!(hideOnSuccess && state?.message) && (
       <button
         type="submit"
         disabled={pending}
@@ -69,6 +72,7 @@ export function ActionForm({
       >
         {pending ? pendingLabel : submitLabel}
       </button>
+      )}
     </form>
   );
 }
