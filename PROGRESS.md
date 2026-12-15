@@ -62,8 +62,9 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Parts 1-4 saved and pushed as 1c0c568 (14/12/2026); Vercel dev build passed.
 - Feature batch (Parts 1-7) complete. Phone check on the live address passed (15/12/2026). Bookings confirmed before 0015 have no manage link (only new ones do).
 - Known, accepted: owners can technically change the new booking columns (cancelled_by_customer, customer_moves) of their own salon's bookings; it only affects their own labels.
-- Waiting for the user's phone check of submission change 3 (logo, contact switches, break, holidays, 1-hour notice).
-- Before submission: final pass over README, demo link, and repository visibility (GitHub repo is private; examiners need access or a public repo).
+- Phone check of submission change 3 passed (15/12/2026): logo, contact switches, break, holidays, 1-hour notice.
+- Final pass done (15/12/2026): README checked against the code (accurate, no changes), both demo links open, main and dev hold the same code. History checked for secrets (none), then the GitHub repo was made public by the user (by clicking).
+- Before submission: examiners can't receive confirmation emails (Resend sends only to the owner's address without a domain), so add a short demo video or screen recording of online booking.
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
 - Owner's own bookings may still use any 30-minute time, including outside opening hours (on purpose).
