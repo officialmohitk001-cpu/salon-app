@@ -55,13 +55,15 @@ Purpose: college project submission (not a commercial product), so free plans ar
 - Final-submission mode (from 14/12/2026): the user sends small changes one at a time. Small changes: build, test at phone size, then ask. Bigger or database changes: short plan first, wait for "yes". Save and push only after the user says so.
 - Part 5 (14/12/2026): customer booking page groups free times under Morning / Afternoon / Evening (same grouping as the owner's New booking). No database change. Browser test at phone size as a visitor.
 - Part 6, UI polish (14/12/2026): bookings list shows amber "Mark visit" on started bookings not yet marked; Customers: "+ Add a customer" folds at the top (open when there are none), each card has an initial badge and opens the visit history, "Edit details" folds below it; booking page: summary card with large time, service, status tags and the customer with "History ›", "Move or change time" folds away. No database change. Browser test at phone size.
+- Part 7, customers cancel or change their own booking (15/12/2026): migration `0015_customer_manage.sql`: the booking keeps the scrambled secret from the confirmation email, so the same link becomes "Your booking" after confirming; Change time (same day and Morning/Afternoon/Evening buttons, own current time counts as free) and Cancel (confirm step). Database rules: server-only actions, only online bookings, only while booked, up to 2 hours before, at most 2 moves, new time checked like a new online booking (one shared check now also used by request_booking), and a booking marked "came" stays busy online (closes the 14/12 security-review note). Owner sees grey "Cancelled by customer" cards in the list, "Moved by customer" tags, and history lines ending "by customer". Email now says to keep it for changes. Unit tests: 102. Privacy checks: 88. Full flow tested in the browser at phone size (confirm, under-2-hours message, move, cancel, owner view).
+- Parts 5-6 saved and pushed as 487f50a (14/12/2026); Vercel dev build passed.
 - Parts 1-4 saved and pushed as 1c0c568 (14/12/2026); Vercel dev build passed.
-- Next: feature batch Part 7 (customers cancel or change their own booking; migration 0015, also counts "came" as busy online). Short plan already approved; waiting for the user's phone check of Parts 5-6.
+- Feature batch (Parts 1-7) complete on TEST. Waiting for the user's phone check of Parts 5-7. Bookings confirmed before 0015 have no manage link (only new ones do).
+- Known, accepted: owners can technically change the new booking columns (cancelled_by_customer, customer_moves) of their own salon's bookings; it only affects their own labels.
 - Waiting for the user's phone check of submission change 3 (logo, contact switches, break, holidays, 1-hour notice).
 - Before submission: final pass over README, demo link, and repository visibility (GitHub repo is private; examiners need access or a public repo).
 - Going live (only with your permission), in this order: back up LIVE, run database changes on LIVE, push code to main, check on phone.
 - Optional before real public use: free bot check (Cloudflare Turnstile)
-- To fix in Part 7's migration: the public booking page and online requests count only "booked" as busy, so the rest of a long booking marked "Came" early could be booked online.
 - Owner's own bookings may still use any 30-minute time, including outside opening hours (on purpose).
 
 ## Settings changed by clicking (not in migrations)

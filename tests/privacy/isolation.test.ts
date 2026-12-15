@@ -652,3 +652,129 @@ describe("salon logos", () => {
     expect((await A.client.storage.from("logos").upload(`${A.accountId}/logo-3.webp`, text, { contentType: "text/plain" })).error).not.toBeNull();
   });
 });
+
+describe("customer manages their own online booking (link from the email)", () => {
+  // B's test hours: Mondays 10:00 AM to 7:00 PM. Uses salon B so A's request caps above don't interfere.
+  const nextMonday = (() => {
+    for (let d = 1; d <= 8; d++) {
+      const day = new Date(Date.now() + d * 86_400_000);
+      if (day.toLocaleDateString("en-GB", { weekday: "long", timeZone: "Asia/Kolkata" }) === "Monday") {
+        return day.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      }
+    }
+    throw new Error("no Monday");
+  })();
+  const at = (hhmm: string) => new Date(`${nextMonday}T${hhmm}:00+05:30`).toISOString();
+  let slugB = "";
+  let token1 = "";
+  let token2 = "";
+  let booking1 = "";
+  let booking2 = "";
+
+  async function bookAndConfirm(hhmm: string, n: number) {
+    const { token } = (await must(
+      admin.rpc("request_booking", {
+        page_slug: slugB,
+        service: B.serviceId,
+        start_time: at(hhmm),
+        customer_name: `Manager ${n}`,
+        customer_phone: `+91966666666${n}`,
+        customer_email: `manager-${n}-${randomUUID()}@example.test`,
+      }),
+    )) as { token: string };
+    await must(visitor.rpc("confirm_booking_request", { token }));
+    const booking = await must(admin.from("bookings").select("id").eq("account_id", B.accountId).eq("starts_at", at(hhmm)).single());
+    return { token, id: booking.id as string };
+  }
+
+  beforeAll(async () => {
+    slugB = (await must(admin.from("accounts").select("slug").eq("id", B.accountId).single())).slug;
+    ({ token: token1, id: booking1 } = await bookAndConfirm("11:00", 1));
+    ({ token: token2, id: booking2 } = await bookAndConfirm("15:00", 2));
+  }, 30_000);
+
+  test("the email link shows the booking, without the customer's details", async () => {
+    const details = await must(admin.rpc("manage_details", { token: token1 }));
+    expect(details).toMatchObject({ service: "Haircut", status: "booked", can_change: true, moves_left: 2, slug: slugB });
+    expect(JSON.stringify(details)).not.toMatch(/Manager|\+91|example\.test/);
+    expect(await must(admin.rpc("manage_details", { token: "0".repeat(64) }))).toBeNull();
+    // Only a scrambled copy of the secret is kept on the booking.
+    expect(JSON.stringify(await must(admin.from("bookings").select("*").eq("id", booking1).single()))).not.toContain(token1);
+  });
+
+  test("visitors and owners cannot call these directly (only the server can)", async () => {
+    for (const client of [visitor, A.client, B.client]) {
+      expect((await client.rpc("manage_details", { token: token1 })).error).not.toBeNull();
+      expect((await client.rpc("customer_cancel_booking", { token: token1 })).error).not.toBeNull();
+      expect((await client.rpc("customer_move_booking", { token: token1, new_start: at("12:00") })).error).not.toBeNull();
+    }
+    expect((await must(admin.from("bookings").select("status, starts_at").eq("id", booking1).single())).status).toBe("booked");
+  });
+
+  test("a wrong link changes nothing", async () => {
+    expect((await admin.rpc("customer_cancel_booking", { token: "f".repeat(64) })).error?.hint).toBe("invalid");
+    expect((await admin.rpc("customer_move_booking", { token: "f".repeat(64), new_start: at("12:00") })).error?.hint).toBe("invalid");
+  });
+
+  test("moving checks the new time like a new booking, and only moves this booking", async () => {
+    expect((await admin.rpc("customer_move_booking", { token: token1, new_start: at("15:00") })).error?.hint).toBe("taken");
+    expect((await admin.rpc("customer_move_booking", { token: token1, new_start: at("20:00") })).error?.hint).toBe("closed");
+    expect((await admin.rpc("customer_move_booking", { token: token1, new_start: at("11:15") })).error?.hint).toBe("bad_time");
+    await must(admin.rpc("customer_move_booking", { token: token1, new_start: at("11:30") }));
+    const moved = await must(admin.from("bookings").select("starts_at, ends_at, customer_moves").eq("id", booking1).single());
+    expect([Date.parse(moved.starts_at), Date.parse(moved.ends_at), moved.customer_moves]).toEqual([Date.parse(at("11:30")), Date.parse(at("12:00")), 1]);
+    expect(Date.parse((await must(admin.from("bookings").select("starts_at").eq("id", booking2).single())).starts_at)).toBe(Date.parse(at("15:00")));
+    // History keeps the old time, with no signed-in person (so the owner sees "by customer").
+    const history = await must(admin.from("booking_history").select("old_starts_at, changed_by").eq("booking_id", booking1).not("old_starts_at", "is", null));
+    expect(history).toHaveLength(1);
+    expect(history[0].changed_by).toBeNull();
+  });
+
+  test("at most 2 moves per booking", async () => {
+    await must(admin.rpc("customer_move_booking", { token: token1, new_start: at("12:00") }));
+    expect((await admin.rpc("customer_move_booking", { token: token1, new_start: at("12:30") })).error?.hint).toBe("no_moves");
+  });
+
+  test("a booking marked 'came' still blocks that time online", async () => {
+    await must(admin.from("bookings").update({ status: "done" }).eq("id", booking1));
+    const busy = (await must(visitor.rpc("busy_times", { page_slug: slugB, from_time: at("00:00"), to_time: at("23:59") }))) as { starts_at: string }[];
+    expect(busy.map((b) => Date.parse(b.starts_at))).toContain(Date.parse(at("12:00")));
+    const { error } = await admin.rpc("request_booking", {
+      page_slug: slugB, service: B.serviceId, start_time: at("12:00"),
+      customer_name: "Late Comer", customer_phone: "+919655555555", customer_email: "late@example.test",
+    });
+    expect(error?.hint).toBe("taken");
+    // And a marked booking can no longer be changed by the customer.
+    expect((await admin.rpc("customer_cancel_booking", { token: token1 })).error?.hint).toBe("not_active");
+  });
+
+  test("cancelling marks it cancelled by the customer, once", async () => {
+    await must(admin.rpc("customer_cancel_booking", { token: token2 }));
+    expect(await must(B.client.from("bookings").select("status, cancelled_by_customer").eq("id", booking2).single())).toEqual({
+      status: "cancelled",
+      cancelled_by_customer: true,
+    });
+    expect((await admin.rpc("customer_cancel_booking", { token: token2 })).error?.hint).toBe("not_active");
+    expect(await must(admin.rpc("manage_details", { token: token2 }))).toMatchObject({ status: "cancelled", can_change: false });
+  });
+
+  test("no changes within 2 hours of the booking", async () => {
+    const { createHash } = await import("node:crypto");
+    const token = "ab".repeat(32);
+    const soon = new Date(Date.now() + 90 * 60_000).toISOString();
+    await must(
+      admin.from("bookings").insert({
+        account_id: B.accountId, branch_id: B.branchId, customer_id: B.customerId, service_id: B.serviceId,
+        starts_at: soon, ends_at: new Date(Date.parse(soon) + 30 * 60_000).toISOString(), source: "online",
+        manage_token_hash: `\\x${createHash("sha256").update(token).digest("hex")}`,
+      }),
+    );
+    expect(await must(admin.rpc("manage_details", { token }))).toMatchObject({ can_change: false });
+    expect((await admin.rpc("customer_cancel_booking", { token })).error?.hint).toBe("too_late");
+    expect((await admin.rpc("customer_move_booking", { token, new_start: at("16:00") })).error?.hint).toBe("too_late");
+  });
+
+  test("bookings the owner made have no link", async () => {
+    expect((await must(admin.from("bookings").select("manage_token_hash").eq("id", B.bookingId).single())).manage_token_hash).toBeNull();
+  });
+});

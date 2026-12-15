@@ -151,6 +151,11 @@ describe("history wording", () => {
   test("cancelled", () => {
     expect(historyText({ ...base, new_status: "cancelled" })).toBe("Cancelled");
   });
+  test("changes through the customer's email link say so; the owner's don't", () => {
+    expect(historyText({ ...base, new_status: "cancelled", changed_by: null })).toBe("Cancelled by customer");
+    expect(historyText({ ...base, new_status: "cancelled", changed_by: "owner-id" })).toBe("Cancelled");
+    expect(historyText({ ...base, old_starts_at: null, old_ends_at: null, old_status: null, changed_by: null })).toBe("Booked for 14/12/2026, 10:30 AM");
+  });
   test("came, didn't come and undo", () => {
     expect(historyText({ ...base, new_status: "done" })).toBe("Marked as came");
     expect(historyText({ ...base, new_status: "no_show" })).toBe("Marked as didn't come");

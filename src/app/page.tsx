@@ -14,6 +14,8 @@ type Row = {
   note: string | null;
   status: string;
   source: string;
+  cancelled_by_customer?: boolean;
+  customer_moves?: number;
   customers: { name: string } | null;
   services: { name: string } | null;
 };
@@ -54,8 +56,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const to = toUtc(istDate(DAYS_SHOWN), "00:00").toISOString();
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, starts_at, ends_at, note, status, source, customers(name), services(name)")
-    .in("status", ["booked", "done", "no_show"])
+    .select("id, starts_at, ends_at, note, status, source, cancelled_by_customer, customer_moves, customers(name), services(name)")
+    .or("status.in.(booked,done,no_show),cancelled_by_customer.eq.true")
     .gte("starts_at", from)
     .lt("starts_at", to)
     .order("starts_at")
@@ -82,7 +84,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       )}
       {days.map((day) => (
         <section key={day.date} className="flex flex-col gap-2">
-          <DayHeading label={dayLabel(day.date, today, tomorrow)} count={day.items.filter((b) => b.kind !== "held").length} isToday={day.date === today} />
+          <DayHeading label={dayLabel(day.date, today, tomorrow)} count={day.items.filter((b) => b.kind !== "held" && b.status !== "cancelled").length} isToday={day.date === today} />
           <ul className="flex flex-col gap-2">
             {day.items.map((b) =>
               b.kind === "held" ? (
@@ -94,8 +96,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <li key={b.id}>
                   <Link
                     href={`/bookings/${b.id}`}
-                    className={`flex gap-3 rounded-xl border border-l-4 border-zinc-200 bg-white p-3 ${
-                      b.source === "online" ? "border-l-blue-600" : "border-l-brand"
+                    className={`flex gap-3 rounded-xl border border-l-4 border-zinc-200 p-3 ${
+                      b.status === "cancelled" ? "border-l-zinc-300 bg-zinc-50 text-zinc-500" : b.source === "online" ? "border-l-blue-600 bg-white" : "border-l-brand bg-white"
                     }`}
                   >
                     <Times start={b.starts_at} end={b.ends_at} />
@@ -105,6 +107,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                         {b.status === "booked" && hasStarted(b.starts_at) && (
                           <span className="rounded bg-amber-50 px-2 text-xs font-medium text-amber-900">Mark visit</span>
                         )}
+                        {b.status === "cancelled" && <span className="rounded bg-red-50 px-2 text-xs font-medium text-red-800">Cancelled by customer</span>}
+                        {!!b.customer_moves && b.status !== "cancelled" && <span className="rounded bg-amber-50 px-2 text-xs font-medium text-amber-900">Moved by customer</span>}
                         {b.status === "done" && <span className="rounded bg-green-50 px-2 text-xs font-medium text-green-800">✓ Came</span>}
                         {b.status === "no_show" && <span className="rounded bg-red-50 px-2 text-xs font-medium text-red-800">✗ Didn&apos;t come</span>}
                         {b.source === "online" && (

@@ -141,6 +141,8 @@ export type HistoryRow = {
   new_ends_at: string | null;
   old_status: string | null;
   new_status: string | null;
+  // shortcut: null on a change is read as "the customer" (email link); also null if the owner's login was deleted, or for 0009's old pending clean-up. Add a changed_via column if that matters.
+  changed_by?: string | null;
 };
 
 const at = (utc: string) => `${showDate(utc)}, ${showTime(utc)}`;
@@ -158,6 +160,11 @@ const STATUS_WORDS: Record<string, string> = {
 
 // One history entry in plain words, e.g. "Moved from 10:30 AM to 11:00 AM on 14/12/2026".
 export function historyText(h: HistoryRow): string {
+  const text = historyWords(h);
+  return h.old_status && h.changed_by === null ? `${text} by customer` : text;
+}
+
+function historyWords(h: HistoryRow): string {
   if (!h.old_status) return `Booked for ${at(h.new_starts_at!)}`;
   if (h.new_status !== h.old_status) return STATUS_WORDS[h.new_status ?? ""] ?? `Marked ${h.new_status}`;
   if (h.old_starts_at !== h.new_starts_at) {

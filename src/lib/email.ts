@@ -8,6 +8,8 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
+const KEEP_NOTE = "Keep this email: after you confirm, the same link lets you change or cancel your booking, up to 2 hours before.";
+
 export function confirmationEmail(input: { salon: string; service: string; startsAt: string; link: string }) {
   const when = `${WEEKDAY(input.startsAt)} ${showDate(input.startsAt)}, ${showTime(input.startsAt)}`;
   const subject = `Confirm your booking at ${input.salon}`;
@@ -18,11 +20,14 @@ export function confirmationEmail(input: { salon: string; service: string; start
     `Confirm here: ${input.link}`,
     "",
     "This link works for 30 minutes. If you didn't ask for this booking, ignore this email and nothing will be saved.",
+    "",
+    KEEP_NOTE,
   ].join("\n");
   const html = `<p>Please confirm your booking at <strong>${escapeHtml(input.salon)}</strong>:</p>
 <p style="font-size:18px"><strong>${escapeHtml(input.service)}</strong>, ${escapeHtml(when)}</p>
 <p><a href="${escapeHtml(input.link)}" style="display:inline-block;padding:12px 20px;background:#18181b;color:#fff;border-radius:8px;text-decoration:none">Confirm my booking</a></p>
-<p style="color:#52525b">This link works for 30 minutes. If you didn't ask for this booking, ignore this email and nothing will be saved.</p>`;
+<p style="color:#52525b">This link works for 30 minutes. If you didn't ask for this booking, ignore this email and nothing will be saved.</p>
+<p style="color:#52525b">${KEEP_NOTE}</p>`;
   return { subject, text, html };
 }
 

@@ -15,7 +15,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
   // Privacy rules return nothing for another salon's booking, so it shows as "not found".
   const { data: booking, error } = await supabase
     .from("bookings")
-    .select("id, starts_at, ends_at, note, status, source, customers(id, name, phone, email, erased_at), services(name)")
+    .select("id, starts_at, ends_at, note, status, source, cancelled_by_customer, customer_moves, customers(id, name, phone, email, erased_at), services(name)")
     .eq("id", id)
     .maybeSingle();
   if (error && error.code !== "22P02") throw new Error("Could not load the booking.", { cause: error });
@@ -23,7 +23,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
 
   const { data: history } = await supabase
     .from("booking_history")
-    .select("changed_at, old_starts_at, new_starts_at, old_ends_at, new_ends_at, old_status, new_status")
+    .select("changed_at, old_starts_at, new_starts_at, old_ends_at, new_ends_at, old_status, new_status, changed_by")
     .eq("booking_id", id)
     .order("changed_at");
 
@@ -53,7 +53,8 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
           {booking.note && <p className="text-zinc-600">{booking.note}</p>}
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
-          {cancelled && <span className="rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-800">Cancelled</span>}
+          {cancelled && <span className="rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-800">{booking.cancelled_by_customer ? "Cancelled by customer" : "Cancelled"}</span>}
+          {booking.customer_moves > 0 && <span className="rounded bg-amber-50 px-2 py-1 text-sm font-medium text-amber-900">Moved by customer</span>}
           {booking.status === "done" && <span className="rounded bg-green-50 px-2 py-1 text-sm font-medium text-green-800">✓ Came</span>}
           {booking.status === "no_show" && <span className="rounded bg-red-50 px-2 py-1 text-sm font-medium text-red-800">✗ Didn&apos;t come</span>}
           {booking.source === "online" && <span className="rounded bg-blue-50 px-2 py-1 text-sm text-blue-900">Booked online</span>}

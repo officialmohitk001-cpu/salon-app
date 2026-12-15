@@ -15,6 +15,7 @@ test("email says salon, service, Indian date and 12-hour time, with the link", (
   expect(email.text).toContain("https://example.test/book/confirm/abc123");
   expect(email.html).toContain('href="https://example.test/book/confirm/abc123"');
   expect(email.html).toContain("Confirm my booking");
+  expect(email.text).toContain("change or cancel your booking");
 });
 
 test("names typed by salons can't inject HTML into the email", () => {
