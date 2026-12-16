@@ -205,7 +205,8 @@ for (let offset = -14; offset <= 21; offset++) {
   const weekday = weekdayOf(date);
   if (weekday === CLOSED_WEEKDAY || date === holiday) continue;
   // Weekends busy, Friday fairly busy, weekdays lighter; one quiet day each week.
-  const fill = weekday === 6 || weekday === 0 ? 0.72 : weekday === 5 ? 0.55 : offset % 7 === 3 ? 0.18 : 0.38;
+  // Upcoming days are kept lighter so the customer booking page shows plenty of free times.
+  const fill = (weekday === 6 || weekday === 0 ? 0.72 : weekday === 5 ? 0.55 : offset % 7 === 3 ? 0.18 : 0.38) * (offset >= 0 ? 0.45 : 1);
   let t = OPEN;
   while (t < CLOSE(weekday)) {
     if (t >= BREAK[0] && t < BREAK[1]) { t = BREAK[1]; continue; }
