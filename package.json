@@ -12,7 +12,8 @@
     "test:privacy": "vitest run --dir tests/privacy --testTimeout=30000",
     "db:check": "node --env-file=.env.local scripts/check-db.mts",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:privacy && npm run build",
-    "db:push": "node scripts/db-push.mts"
+    "db:push": "node scripts/db-push.mts",
+    "demo:seed": "node --env-file=.env.local scripts/seed-demo.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
